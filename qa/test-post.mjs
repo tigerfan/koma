@@ -1,0 +1,11 @@
+import { chromium } from 'playwright';
+const exe = '/Users/tigerfan/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const b = await chromium.launch({ headless: true, executablePath: exe, args: ['--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist'] });
+const p = await b.newPage({ viewport:{width:1440,height:900} });
+p.on('console', m => console.log('CONSOLE', m.type(), m.text().slice(0,400)));
+p.on('pageerror', e => console.log('ERR', String(e).slice(0,500)));
+await p.goto('http://127.0.0.1:4173/qa/post-lab.html', {waitUntil:'load'});
+await p.waitForTimeout(2500);
+await p.screenshot({path:'screenshots/_post-lab.png'});
+console.log('done', await p.evaluate(()=>window.__done));
+await b.close();

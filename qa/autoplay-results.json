@@ -1,0 +1,25 @@
+{
+ "victory": true,
+ "deaths": 0,
+ "abilities": 0,
+ "timeSec": 35.7,
+ "kills": 21,
+ "score": 5225,
+ "accuracy": 59,
+ "shots": 160,
+ "hits": 94,
+ "headshots": 20,
+ "state": "victory",
+ "bossDefeated": true,
+ "anchors": 3,
+ "fpsAvg": 59.8,
+ "fpsMin": 54.9,
+ "logs": [],
+ "pageErrors": [],
+ "gl": 0,
+ "targetKinds": [
+  "stalker",
+  "warden"
+ ],
+ "phaseLast": ""
+}

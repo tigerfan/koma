@@ -1,0 +1,12 @@
+# dependencies / builds
+node_modules/
+dist/
+*.log
+
+# local QA scratch
+qa/debug/
+qa/artifacts/*.png
+screenshots/*.png
+
+# macOS
+.DS_Store

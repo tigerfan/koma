@@ -1,0 +1,18 @@
+import { chromium } from 'playwright';
+const exe = '/Users/tigerfan/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const b = await chromium.launch({ headless: true, executablePath: exe, args: ['--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'] });
+const ctx = await b.newContext({ viewport:{width:1440,height:900}, deviceScaleFactor: 2 });
+const p = await ctx.newPage();
+const logs=[]; p.on('console', m=>{const t=m.text(); if(!t.includes('[vite]')&&m.type()!=='debug'&&!t.includes('GL_INVALID')) logs.push(t.slice(0,200));});
+await p.goto('http://127.0.0.1:4173/?qa=1', {waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>window.__KOMA?.snapshot().state==='title',{timeout:25000});
+await p.waitForTimeout(4500);
+console.log('title', JSON.stringify(await p.evaluate(()=>{const g=window.__KOMA.raw; return {fps:g.fps, dpr:g.renderer.getPixelRatio(), buf:[g.renderer.domElement.width,g.renderer.domElement.height], q:g.settings.quality, calls:g.renderer.info.render.calls};})));
+await p.locator('[data-action="start"]').click(); await p.waitForTimeout(600); await p.keyboard.press('Space');
+await p.waitForFunction(()=>window.__KOMA?.snapshot().state==='playing',{timeout:10000});
+await p.waitForTimeout(5000);
+console.log('play', JSON.stringify(await p.evaluate(()=>{const g=window.__KOMA.raw; return {fps:g.fps, dpr:g.renderer.getPixelRatio(), q:g.settings.quality, calls:g.renderer.info.render.calls};})));
+await p.evaluate(()=>{window.__KOMA.setGod(true); window.__KOMA.teleport(-15.2,11.5); window.__KOMA.lookAt(-18.5,2.4,8.5);}); await p.waitForTimeout(500); await p.keyboard.press('e'); await p.waitForTimeout(5000);
+console.log('combat', JSON.stringify(await p.evaluate(()=>{const g=window.__KOMA.raw; return {fps:g.fps, dpr:g.renderer.getPixelRatio(), calls:g.renderer.info.render.calls, enemies:window.__KOMA.enemyState()?.counts};})));
+console.log('logs', logs.slice(0,5));
+await b.close();

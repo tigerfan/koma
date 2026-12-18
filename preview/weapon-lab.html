@@ -1,0 +1,1981 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ПМ-7 «ЭХО» — Weapon Lab · KOMA</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23060a0b'/%3E%3Ccircle cx='16' cy='16' r='8' fill='none' stroke='%23f0894a' stroke-width='2.5'/%3E%3Ccircle cx='16' cy='16' r='3' fill='%238df4ff'/%3E%3C/svg%3E" />
+    <style>
+      :root {
+        --ink: #050909;
+        --cream: #e9e0cb;
+        --cream-dim: rgba(233, 224, 203, 0.58);
+        --hair: rgba(233, 224, 203, 0.16);
+        --hair-strong: rgba(233, 224, 203, 0.36);
+        --ember: #d85b2b;
+        --ember-soft: #f0894a;
+        --cyan: #8df4ff;
+        --cyan-dim: rgba(141, 244, 255, 0.55);
+        --mono: 'JetBrains Mono', ui-monospace, 'SF Mono', Menlo, monospace;
+        --sans: 'Manrope Variable', 'Manrope', 'Helvetica Neue', Arial, sans-serif;
+        --display: 'Unbounded Variable', 'Unbounded', 'Arial Black', sans-serif;
+      }
+      * {
+        box-sizing: border-box;
+        margin: 0;
+        padding: 0;
+      }
+      html,
+      body {
+        width: 100%;
+        height: 100%;
+        overflow: hidden;
+        background: #030606;
+        color: var(--cream);
+        font-family: var(--sans);
+        -webkit-font-smoothing: antialiased;
+        user-select: none;
+      }
+      #lab-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #030606;
+      }
+      /* cinematic edge treatment over the 3D frame */
+      .vignette {
+        position: fixed;
+        inset: 0;
+        pointer-events: none;
+        background:
+          linear-gradient(to bottom, rgba(2, 5, 6, 0.62), rgba(2, 5, 6, 0) 24%, rgba(2, 5, 6, 0) 58%, rgba(2, 5, 6, 0.82)),
+          linear-gradient(to right, rgba(2, 5, 6, 0.55), rgba(2, 5, 6, 0) 28%, rgba(2, 5, 6, 0) 74%, rgba(2, 5, 6, 0.5));
+        z-index: 2;
+      }
+      .lab-ui {
+        position: fixed;
+        inset: 0;
+        z-index: 3;
+        pointer-events: none;
+        transition: opacity 0.25s ease;
+      }
+      body.clean .lab-ui,
+      body.clean .vignette {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .lab-ui button,
+      .lab-ui a {
+        pointer-events: auto;
+      }
+
+      /* ── header ─────────────────────────────────────────────────────── */
+      .brand {
+        position: absolute;
+        top: 34px;
+        left: 40px;
+        max-width: 520px;
+      }
+      .brand-kicker {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.24em;
+        text-transform: uppercase;
+        color: var(--cream-dim);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+      }
+      .brand-kicker::before {
+        content: '';
+        width: 26px;
+        height: 1px;
+        background: var(--ember);
+      }
+      .brand h1 {
+        font-family: var(--display);
+        font-weight: 700;
+        font-size: clamp(30px, 3.4vw, 50px);
+        line-height: 0.96;
+        letter-spacing: -0.03em;
+        margin-top: 14px;
+        color: var(--cream);
+        text-shadow: 0 2px 24px rgba(0, 0, 0, 0.6);
+      }
+      .brand h1 em {
+        font-style: normal;
+        color: var(--ember-soft);
+      }
+      .brand-sub {
+        margin-top: 12px;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.2em;
+        color: var(--cream-dim);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .brand-sub .rule {
+        width: 34px;
+        height: 1px;
+        background: var(--hair-strong);
+      }
+      .brand-note {
+        margin-top: 14px;
+        font-size: 11.5px;
+        line-height: 1.6;
+        color: rgba(233, 224, 203, 0.46);
+        max-width: 330px;
+      }
+
+      /* ── telemetry card ─────────────────────────────────────────────── */
+      .telemetry {
+        position: absolute;
+        top: 34px;
+        right: 40px;
+        width: 248px;
+        padding: 14px 16px 12px;
+        border: 1px solid var(--hair);
+        background: rgba(5, 10, 11, 0.5);
+        backdrop-filter: blur(14px) saturate(1.1);
+        -webkit-backdrop-filter: blur(14px) saturate(1.1);
+      }
+      .telemetry::before {
+        content: '';
+        position: absolute;
+        top: -1px;
+        left: -1px;
+        width: 26px;
+        height: 2px;
+        background: var(--ember);
+      }
+      .telemetry-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.22em;
+        color: var(--cream-dim);
+        text-transform: uppercase;
+        padding-bottom: 9px;
+        border-bottom: 1px solid var(--hair);
+        margin-bottom: 8px;
+      }
+      .telemetry-head b {
+        font-weight: 500;
+        color: var(--cyan);
+      }
+      .trow {
+        display: flex;
+        justify-content: space-between;
+        align-items: baseline;
+        gap: 12px;
+        padding: 3.5px 0;
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.08em;
+      }
+      .trow .k {
+        color: rgba(233, 224, 203, 0.42);
+        white-space: nowrap;
+      }
+      .trow .v {
+        color: var(--cream);
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .trow .v.cyan {
+        color: var(--cyan);
+      }
+      .trow .v.ember {
+        color: var(--ember-soft);
+      }
+      .telemetry .bar {
+        height: 2px;
+        background: rgba(233, 224, 203, 0.12);
+        margin-top: 9px;
+        overflow: hidden;
+      }
+      .telemetry .bar i {
+        display: block;
+        height: 100%;
+        width: 0%;
+        background: linear-gradient(90deg, var(--ember), var(--cyan));
+        transition: width 0.08s linear;
+      }
+
+      /* ── reticle (sight alignment aid) ──────────────────────────────── */
+      .reticle {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 46px;
+        height: 46px;
+        margin: -23px 0 0 -23px;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      body.show-reticle .reticle {
+        opacity: 0.9;
+      }
+      .reticle::before,
+      .reticle::after {
+        content: '';
+        position: absolute;
+        background: var(--cyan);
+        box-shadow: 0 0 8px rgba(141, 244, 255, 0.7);
+      }
+      .reticle::before {
+        left: 22px;
+        top: 0;
+        width: 1px;
+        height: 46px;
+        clip-path: polygon(0 0, 100% 0, 100% 34%, 0 34%, 0 66%, 100% 66%, 100% 100%, 0 100%);
+      }
+      .reticle::after {
+        top: 22px;
+        left: 0;
+        height: 1px;
+        width: 46px;
+        clip-path: polygon(0 0, 32% 0, 32% 100%, 0 100%, 0 0, 68% 0, 100% 0, 100% 100%, 68% 100%);
+      }
+      .reticle i {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 3px;
+        height: 3px;
+        margin: -1.5px 0 0 -1.5px;
+        border-radius: 50%;
+        background: var(--cyan);
+        box-shadow: 0 0 10px rgba(141, 244, 255, 0.9);
+      }
+      .reticle-label {
+        position: absolute;
+        left: 50%;
+        top: calc(50% + 36px);
+        transform: translateX(-50%);
+        font-family: var(--mono);
+        font-size: 8px;
+        letter-spacing: 0.24em;
+        color: var(--cyan-dim);
+        white-space: nowrap;
+        opacity: 0;
+        transition: opacity 0.2s ease;
+      }
+      body.show-reticle .reticle-label {
+        opacity: 0.85;
+      }
+
+      /* ── bottom control dock ────────────────────────────────────────── */
+      .dock {
+        position: absolute;
+        left: 50%;
+        bottom: 28px;
+        transform: translateX(-50%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        gap: 10px;
+        pointer-events: none;
+      }
+      .dock-row {
+        display: flex;
+        align-items: stretch;
+        gap: 0;
+        border: 1px solid var(--hair);
+        background: rgba(5, 10, 11, 0.58);
+        backdrop-filter: blur(16px) saturate(1.15);
+        -webkit-backdrop-filter: blur(16px) saturate(1.15);
+        pointer-events: auto;
+      }
+      .dock button {
+        appearance: none;
+        border: 0;
+        border-right: 1px solid var(--hair);
+        background: transparent;
+        color: var(--cream-dim);
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.18em;
+        text-transform: uppercase;
+        padding: 12px 16px 11px;
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        transition:
+          background 0.16s ease,
+          color 0.16s ease;
+        white-space: nowrap;
+      }
+      .dock button:last-child {
+        border-right: 0;
+      }
+      .dock button .num {
+        font-size: 8px;
+        color: rgba(233, 224, 203, 0.34);
+        letter-spacing: 0.06em;
+      }
+      .dock button:hover {
+        background: rgba(233, 224, 203, 0.08);
+        color: var(--cream);
+      }
+      .dock button:focus-visible {
+        outline: 1px solid var(--cyan);
+        outline-offset: -3px;
+      }
+      .dock button.active {
+        background: var(--cream);
+        color: #0b1011;
+      }
+      .dock button.active .num {
+        color: rgba(11, 16, 17, 0.5);
+      }
+      .dock button.accent {
+        color: var(--ember-soft);
+      }
+      .dock button.accent:hover,
+      .dock button.accent.active {
+        background: var(--ember);
+        color: #120805;
+      }
+      .dock button.sep {
+        border-left: 1px solid var(--hair-strong);
+      }
+      .dock-hint {
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.16em;
+        color: rgba(233, 224, 203, 0.36);
+        text-transform: uppercase;
+        text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+      }
+      .dock-hint b {
+        color: rgba(233, 224, 203, 0.62);
+        font-weight: 500;
+      }
+
+      /* ── bottom corners ─────────────────────────────────────────────── */
+      .spec {
+        position: absolute;
+        left: 40px;
+        bottom: 34px;
+        font-family: var(--mono);
+        font-size: 9px;
+        line-height: 1.9;
+        letter-spacing: 0.14em;
+        color: rgba(233, 224, 203, 0.38);
+        text-transform: uppercase;
+      }
+      .spec b {
+        color: rgba(233, 224, 203, 0.7);
+        font-weight: 500;
+      }
+      .spec .dot {
+        display: inline-block;
+        width: 5px;
+        height: 5px;
+        border-radius: 50%;
+        background: var(--cyan);
+        margin-right: 7px;
+        box-shadow: 0 0 8px rgba(141, 244, 255, 0.8);
+        vertical-align: 1px;
+      }
+      .mark {
+        position: absolute;
+        right: 40px;
+        bottom: 34px;
+        text-align: right;
+        font-family: var(--mono);
+        font-size: 9px;
+        line-height: 1.9;
+        letter-spacing: 0.16em;
+        color: rgba(233, 224, 203, 0.38);
+        text-transform: uppercase;
+      }
+      .mark b {
+        color: var(--ember-soft);
+        font-weight: 500;
+      }
+      .mark .cn {
+        font-family: 'Songti SC', 'STSong', 'Noto Serif SC', serif;
+        letter-spacing: 0.3em;
+        font-size: 10px;
+        color: rgba(233, 224, 203, 0.55);
+      }
+
+      /* ── inspect hint chip ──────────────────────────────────────────── */
+      .inspect-chip {
+        position: absolute;
+        left: 50%;
+        top: 34px;
+        transform: translateX(-50%) translateY(-8px);
+        padding: 8px 16px;
+        border: 1px solid rgba(141, 244, 255, 0.3);
+        background: rgba(5, 12, 13, 0.62);
+        font-family: var(--mono);
+        font-size: 9px;
+        letter-spacing: 0.2em;
+        color: var(--cyan);
+        text-transform: uppercase;
+        opacity: 0;
+        transition:
+          opacity 0.22s ease,
+          transform 0.22s ease;
+        backdrop-filter: blur(12px);
+        -webkit-backdrop-filter: blur(12px);
+      }
+      .inspect-chip.on {
+        opacity: 1;
+        transform: translateX(-50%) translateY(0);
+      }
+
+      /* ── boot veil ──────────────────────────────────────────────────── */
+      #boot {
+        position: fixed;
+        inset: 0;
+        z-index: 20;
+        background: #040808;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 16px;
+        transition: opacity 0.6s ease;
+      }
+      #boot.done {
+        opacity: 0;
+        pointer-events: none;
+      }
+      #boot .boot-kicker {
+        font-family: var(--mono);
+        font-size: 10px;
+        letter-spacing: 0.34em;
+        color: var(--ember-soft);
+      }
+      #boot .boot-title {
+        font-family: var(--display);
+        font-size: 38px;
+        font-weight: 700;
+        letter-spacing: -0.02em;
+        color: var(--cream);
+      }
+      #boot .boot-line {
+        width: 180px;
+        height: 1px;
+        background: rgba(233, 224, 203, 0.14);
+        overflow: hidden;
+      }
+      #boot .boot-line i {
+        display: block;
+        width: 40%;
+        height: 100%;
+        background: var(--cream);
+        animation: bootSlide 1.2s ease-in-out infinite;
+      }
+      @keyframes bootSlide {
+        0% {
+          transform: translateX(-110%);
+        }
+        100% {
+          transform: translateX(360%);
+        }
+      }
+
+      body.narrow .brand-note,
+      body.narrow .spec,
+      body.narrow .mark {
+        display: none;
+      }
+      @media (max-width: 1180px) {
+        .brand {
+          left: 24px;
+          top: 24px;
+        }
+        .telemetry {
+          right: 24px;
+          top: 24px;
+          width: 214px;
+        }
+        .spec,
+        .mark {
+          display: none;
+        }
+        .dock button {
+          padding: 10px 11px;
+          font-size: 9px;
+          letter-spacing: 0.12em;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="lab-canvas"></canvas>
+    <div class="vignette"></div>
+
+    <div class="lab-ui">
+      <div class="brand">
+        <div class="brand-kicker">KOMA <span>·</span> 异界：逆位记忆 <span>·</span> Weapon Lab</div>
+        <h1>ПМ-7 <em>«ЭХО»</em></h1>
+        <div class="brand-sub"><span class="rule"></span> ИМПУЛЬСНАЯ ВИНТОВКА · PULSE RIFLE · ОБР. 1986</div>
+        <div class="brand-note">
+          Первый взгляд · first-person hero viewmodel. Procedural geometry, canvas stencils, cyan memory cell.
+          第一人称英雄武器静帧试验台。
+        </div>
+      </div>
+
+      <div class="telemetry">
+        <div class="telemetry-head"><span>ОБРАЗЕЦ · SPECIMEN 07</span><b id="t-state">IDLE</b></div>
+        <div class="trow"><span class="k">CAMERA FOV</span><span class="v" id="t-fov">72.0°</span></div>
+        <div class="trow"><span class="k">ADS BLEND</span><span class="v" id="t-ads">0.00</span></div>
+        <div class="trow"><span class="k">RELOAD</span><span class="v" id="t-reload">—</span></div>
+        <div class="trow"><span class="k">MUZZLE W</span><span class="v cyan" id="t-muzzle">—</span></div>
+        <div class="trow"><span class="k">DRAW CALLS</span><span class="v" id="t-calls">—</span></div>
+        <div class="trow"><span class="k">TRIANGLES</span><span class="v" id="t-tris">—</span></div>
+        <div class="trow"><span class="k">FRAME RATE</span><span class="v ember" id="t-fps">—</span></div>
+        <div class="bar"><i id="t-bar"></i></div>
+      </div>
+
+      <div class="reticle"><i></i></div>
+      <div class="reticle-label">SIGHT AXIS · SCREEN CENTRE</div>
+      <div class="inspect-chip" id="inspect-chip">INSPECT · drag to rotate · wheel to zoom</div>
+
+      <div class="spec">
+        <div><span class="dot"></span><b>ПМ-7 «ЭХО»</b> · 7.62-МЕМ PULSE RIFLE</div>
+        <div>HIP FOV 72° · ADS FOV 46° · SIGHT AXIS y=0.097 · NEAR 0.05</div>
+        <div>MUZZLE LOCAL (0, 0.012, −0.786) · 1.8 s RELOAD</div>
+      </div>
+      <div class="mark">
+        <div><b>WEAPON LAB</b> · BUILD 07 / 0717</div>
+        <div class="cn">异界：逆位记忆</div>
+        <div>ПАМЯТЬ · НЕ ЗАБЫВАЙ</div>
+      </div>
+
+      <div class="dock">
+        <div class="dock-row" id="dock">
+          <button data-state="idle" class="active"><span class="num">1</span>Idle</button>
+          <button data-state="ads"><span class="num">2</span>ADS</button>
+          <button data-state="sprint"><span class="num">3</span>Sprint</button>
+          <button data-state="reload"><span class="num">4</span>Reload</button>
+          <button data-state="inspect"><span class="num">5</span>Inspect</button>
+          <button data-action="fire" class="accent"><span class="num">␣</span>Fire</button>
+          <button data-action="backdrop" class="sep">Backdrop</button>
+          <button data-action="reticle">Sight dot</button>
+          <button data-action="hud">HUD</button>
+        </div>
+        <div class="dock-hint"><b>1–5</b> state · <b>Space</b> fire · <b>R</b> reload · <b>B</b> backdrop · <b>H</b> hide UI</div>
+      </div>
+    </div>
+
+    <div id="boot">
+      <div class="boot-kicker">KOMA · WEAPON LAB</div>
+      <div class="boot-title">ПМ-7 «ЭХО»</div>
+      <div class="boot-line"><i></i></div>
+    </div>
+
+    <script type="module">
+      import * as THREE from 'three';
+      import { createWeapon } from '../src/weapon.js';
+      import '@fontsource-variable/unbounded/index.css';
+      import '@fontsource-variable/manrope/index.css';
+      import '@fontsource/jetbrains-mono/400.css';
+      import '@fontsource/jetbrains-mono/500.css';
+      import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+      import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+      import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+      import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Params, helpers
+      // ─────────────────────────────────────────────────────────────────────
+      const params = new URLSearchParams(location.search);
+      const $ = (id) => document.getElementById(id);
+      const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
+      const lerp = (a, b, t) => a + (b - a) * t;
+      const TAU = Math.PI * 2;
+
+      function seeded(seed) {
+        let a = seed >>> 0;
+        return function () {
+          a |= 0;
+          a = (a + 0x6d2b79f5) | 0;
+          let t = Math.imul(a ^ (a >>> 15), 1 | a);
+          t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      }
+      function cv(w, h) {
+        const c = document.createElement('canvas');
+        c.width = w;
+        c.height = h;
+        return c;
+      }
+      function tex(canvas, { srgb = true, repeat = false } = {}) {
+        const t = new THREE.CanvasTexture(canvas);
+        t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        t.wrapS = t.wrapT = repeat ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping;
+        t.anisotropy = 8;
+        t.needsUpdate = true;
+        return t;
+      }
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Renderer · scene · camera
+      // ─────────────────────────────────────────────────────────────────────
+      const canvas = $('lab-canvas');
+      const renderer = new THREE.WebGLRenderer({
+        canvas,
+        antialias: true,
+        powerPreference: 'high-performance',
+        stencil: false,
+      });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setSize(window.innerWidth, window.innerHeight, false);
+      renderer.outputColorSpace = THREE.SRGBColorSpace;
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.0;
+      renderer.info.autoReset = false;
+
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(0x040a0b);
+      const sceneFog = new THREE.FogExp2(0x0f2224, 0.029);
+      scene.fog = sceneFog;
+
+      const camera = new THREE.PerspectiveCamera(72, window.innerWidth / window.innerHeight, 0.05, 280);
+      camera.rotation.order = 'YXZ';
+      camera.position.set(0, 1.72, 0);
+      scene.add(camera);
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  PMREM environment — warm sodium + cold cyan studio, tuned to the art
+      // ─────────────────────────────────────────────────────────────────────
+      function buildEnvironment() {
+        const es = new THREE.Scene();
+        const mk = (w, h, pos, rgb) => {
+          const m = new THREE.Mesh(
+            new THREE.PlaneGeometry(w, h),
+            new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(rgb[0], rgb[1], rgb[2]), side: THREE.DoubleSide })
+          );
+          m.position.set(pos[0], pos[1], pos[2]);
+          m.lookAt(0, 0, 0);
+          es.add(m);
+        };
+        const box = new THREE.Mesh(
+          new THREE.BoxGeometry(26, 26, 26),
+          new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.018, 0.045, 0.05), side: THREE.BackSide })
+        );
+        es.add(box);
+        mk(7.5, 4.5, [-7.5, 5.2, -4], [3.4, 1.25, 0.5]); // warm sodium panel, upper-left
+        mk(2.6, 7.5, [8, 2.2, 0.5], [0.25, 1.5, 1.9]); // cyan strip, right
+        mk(5.5, 5, [0.5, 9.5, 2.5], [1.05, 0.86, 0.62]); // cream overhead softbox
+        mk(10, 2.6, [-1.5, 1.4, -9.5], [0.2, 0.36, 0.4]); // teal horizon band
+        mk(12, 12, [0, -8, 0], [0.16, 0.1, 0.06]); // warm floor bounce
+        mk(3.5, 3.5, [5.5, 6.5, -4], [0.7, 0.35, 0.18]); // ember accent
+        const pm = new THREE.PMREMGenerator(renderer);
+        const rt = pm.fromScene(es, 0.045, 0.1, 100);
+        pm.dispose();
+        es.traverse((o) => {
+          if (o.isMesh) {
+            o.geometry.dispose();
+            o.material.dispose();
+          }
+        });
+        return rt;
+      }
+      const envRT = buildEnvironment();
+      scene.environment = envRT.texture;
+      scene.environmentIntensity = 0.6;
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Backdrop — a dark, wet, ember-lit memory-space set to judge the gun
+      // ─────────────────────────────────────────────────────────────────────
+      function buildBackdrop() {
+        const root = new THREE.Group();
+        root.name = 'LabBackdrop';
+        scene.add(root);
+        const rnd = seeded(20261218);
+        const trash = [];
+        const keepGeo = (g) => (trash.push(g), g);
+        const keepMat = (m) => (trash.push(m), m);
+        const keepTex = (t) => (trash.push(t), t);
+
+        /* ---- sky dome ---- */
+        {
+          const c = cv(512, 512);
+          const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 0, 512);
+          g.addColorStop(0, '#010304');
+          g.addColorStop(0.3, '#040f12');
+          g.addColorStop(0.44, '#0a1d20');
+          g.addColorStop(0.5, '#0f2224');
+          g.addColorStop(0.56, '#0a1819');
+          g.addColorStop(0.72, '#040a0a');
+          g.addColorStop(1, '#020303');
+          x.fillStyle = g;
+          x.fillRect(0, 0, 512, 512);
+          // bruised cloud strata near the horizon
+          for (let i = 0; i < 26; i++) {
+            const py = 196 + rnd() * 72;
+            const px = rnd() * 512;
+            const rw = 70 + rnd() * 150;
+            const rh = 5 + rnd() * 16;
+            const rg = x.createRadialGradient(px, py, 0, px, py, rw);
+            rg.addColorStop(0, rnd() < 0.5 ? 'rgba(24,58,62,0.34)' : 'rgba(72,46,28,0.24)');
+            rg.addColorStop(1, 'rgba(0,0,0,0)');
+            x.save();
+            x.translate(px, py);
+            x.scale(1, rh / rw);
+            x.fillStyle = rg;
+            x.beginPath();
+            x.arc(0, 0, rw, 0, TAU);
+            x.fill();
+            x.restore();
+          }
+          // sparse cold stars
+          for (let i = 0; i < 120; i++) {
+            const px = rnd() * 512;
+            const py = rnd() * 220;
+            x.fillStyle = `rgba(${180 + rnd() * 60},${220 + rnd() * 30},255,${0.15 + rnd() * 0.55})`;
+            x.fillRect(px, py, 1 + rnd() * 1.2, 1 + rnd() * 1.2);
+          }
+          const st = keepTex(tex(c));
+          st.wrapS = THREE.RepeatWrapping;
+          const sky = new THREE.Mesh(
+            keepGeo(new THREE.SphereGeometry(170, 40, 24)),
+            keepMat(new THREE.MeshBasicMaterial({ map: st, side: THREE.BackSide, fog: false, depthWrite: false }))
+          );
+          sky.renderOrder = -10;
+          root.add(sky);
+        }
+
+        /* ---- wet plaza ground ---- */
+        {
+          const S = 1024;
+          const c = cv(S, S);
+          const x = c.getContext('2d');
+          const rc = cv(512, 512);
+          const rx = rc.getContext('2d');
+          x.fillStyle = '#7c8784';
+          x.fillRect(0, 0, S, S);
+          rx.fillStyle = '#9a9a9a';
+          rx.fillRect(0, 0, 512, 512);
+          // mottled wet concrete
+          for (let i = 0; i < 260; i++) {
+            const px = rnd() * S;
+            const py = rnd() * S;
+            const rad = 14 + rnd() * 110;
+            const gg = x.createRadialGradient(px, py, 0, px, py, rad);
+            gg.addColorStop(0, rnd() < 0.55 ? `rgba(12,20,21,${0.08 + rnd() * 0.16})` : `rgba(150,160,152,${0.05 + rnd() * 0.1})`);
+            gg.addColorStop(1, 'rgba(0,0,0,0)');
+            x.fillStyle = gg;
+            x.fillRect(px - rad, py - rad, rad * 2, rad * 2);
+          }
+          // slab seams + plaza engraving (rings scaled for the first-person view)
+          x.save();
+          x.translate(512, 512);
+          x.strokeStyle = 'rgba(8,12,13,0.55)';
+          x.lineWidth = 3.5;
+          for (const rr of [78, 154, 252, 372, 512]) {
+            x.beginPath();
+            x.arc(0, 0, rr, 0, TAU);
+            x.stroke();
+          }
+          for (let i = 0; i < 16; i++) {
+            const a = (i / 16) * TAU + 0.1;
+            x.beginPath();
+            x.moveTo(Math.cos(a) * 24, Math.sin(a) * 24);
+            x.lineTo(Math.cos(a) * 512, Math.sin(a) * 512);
+            x.stroke();
+          }
+          // fog-worn memory ring (bone) + ember dashed ring + tick marks
+          x.strokeStyle = 'rgba(218,204,168,0.58)';
+          x.lineWidth = 9;
+          x.beginPath();
+          x.arc(0, 0, 152, 0, TAU);
+          x.stroke();
+          x.strokeStyle = 'rgba(206,96,48,0.62)';
+          x.lineWidth = 14;
+          x.setLineDash([34, 22]);
+          x.beginPath();
+          x.arc(0, 0, 170, 0, TAU);
+          x.stroke();
+          x.setLineDash([]);
+          x.strokeStyle = 'rgba(218,204,168,0.38)';
+          x.lineWidth = 4;
+          x.beginPath();
+          x.arc(0, 0, 82, 0, TAU);
+          x.stroke();
+          for (let i = 0; i < 48; i++) {
+            const a = (i / 48) * TAU;
+            const big = i % 4 === 0;
+            x.strokeStyle = i % 12 === 0 ? 'rgba(206,96,48,0.6)' : 'rgba(218,204,168,0.42)';
+            x.lineWidth = big ? 7 : 3;
+            x.beginPath();
+            x.moveTo(Math.cos(a) * (big ? 116 : 128), Math.sin(a) * (big ? 116 : 128));
+            x.lineTo(Math.cos(a) * 150, Math.sin(a) * 150);
+            x.stroke();
+          }
+          // north chevrons + compass star
+          x.strokeStyle = 'rgba(218,204,168,0.5)';
+          x.lineWidth = 12;
+          x.lineJoin = 'miter';
+          for (const off of [0, 40, 80]) {
+            x.beginPath();
+            x.moveTo(-54 + off, -206);
+            x.lineTo(0 + off, -252);
+            x.lineTo(54 + off, -206);
+            x.stroke();
+          }
+          x.strokeStyle = 'rgba(206,96,48,0.52)';
+          x.lineWidth = 9;
+          for (let i = 0; i < 4; i++) {
+            const a = (i / 4) * TAU + Math.PI / 4;
+            x.beginPath();
+            x.moveTo(Math.cos(a) * 22, Math.sin(a) * 22);
+            x.lineTo(Math.cos(a) * 66, Math.sin(a) * 66);
+            x.stroke();
+          }
+          x.restore();
+          // radial cracks
+          for (let i = 0; i < 14; i++) {
+            const ang = rnd() * TAU;
+            const start = 26 + rnd() * 90;
+            let px = 512 + Math.cos(ang) * start;
+            let py = 512 + Math.sin(ang) * start;
+            x.strokeStyle = 'rgba(4,7,8,0.85)';
+            x.lineWidth = 1.6 + rnd() * 2.6;
+            x.beginPath();
+            x.moveTo(px, py);
+            for (let k = 0; k < 8; k++) {
+              const a2 = ang + (rnd() - 0.5) * 1.0;
+              const st = 12 + rnd() * 26;
+              px += Math.cos(a2) * st;
+              py += Math.sin(a2) * st;
+              x.lineTo(px, py);
+            }
+            x.stroke();
+          }
+          // puddles: near-field wet mirrors (dark, very smooth in the roughness map)
+          for (let i = 0; i < 26; i++) {
+            const ang = rnd() * TAU;
+            const dist = rnd() < 0.72 ? 20 + rnd() * 190 : 200 + rnd() * 260;
+            const px = 512 + Math.cos(ang) * dist;
+            const py = 512 + Math.sin(ang) * dist;
+            const rw = 16 + rnd() * 58;
+            const rh = rw * (0.35 + rnd() * 0.5);
+            const rot = rnd() * TAU;
+            x.save();
+            x.translate(px, py);
+            x.rotate(rot);
+            x.scale(1, rh / rw);
+            const pg = x.createRadialGradient(0, 0, rw * 0.25, 0, 0, rw);
+            pg.addColorStop(0, 'rgba(5,11,13,0.9)');
+            pg.addColorStop(0.72, 'rgba(8,14,16,0.78)');
+            pg.addColorStop(1, 'rgba(10,16,18,0)');
+            x.fillStyle = pg;
+            x.beginPath();
+            x.arc(0, 0, rw, 0, TAU);
+            x.fill();
+            x.restore();
+            rx.save();
+            rx.translate(px / 2, py / 2);
+            rx.rotate(rot);
+            rx.scale(1, rh / rw);
+            const rg2 = rx.createRadialGradient(0, 0, rw * 0.15, 0, 0, rw * 0.5);
+            rg2.addColorStop(0, 'rgba(8,8,8,0.98)');
+            rg2.addColorStop(0.72, 'rgba(30,30,30,0.9)');
+            rg2.addColorStop(1, 'rgba(130,130,130,0)');
+            rx.fillStyle = rg2;
+            rx.beginPath();
+            rx.arc(0, 0, rw * 0.5, 0, TAU);
+            rx.fill();
+            rx.restore();
+          }
+          // dust, scuffs, wet streaks
+          for (let i = 0; i < 1600; i++) {
+            x.fillStyle = `rgba(${rnd() < 0.5 ? '170,178,168' : '10,14,15'},${0.04 + rnd() * 0.11})`;
+            x.fillRect(rnd() * S, rnd() * S, 1 + rnd() * 3, 1 + rnd() * 2);
+          }
+          for (let i = 0; i < 26; i++) {
+            const px = rnd() * S;
+            const py = rnd() * S;
+            const rw = 20 + rnd() * 80;
+            const lens = x.createLinearGradient(px, py, px + rw, py + rw * 0.25);
+            lens.addColorStop(0, 'rgba(170,186,180,0)');
+            lens.addColorStop(0.5, `rgba(170,186,180,${0.08 + rnd() * 0.12})`);
+            lens.addColorStop(1, 'rgba(170,186,180,0)');
+            x.strokeStyle = lens;
+            x.lineWidth = 6 + rnd() * 18;
+            x.beginPath();
+            x.moveTo(px, py);
+            x.lineTo(px + rw, py + rw * 0.25);
+            x.stroke();
+          }
+          const gm = keepTex(tex(c));
+          const gr = keepTex(tex(rc, { srgb: false }));
+          // subdivided plane: huge fan triangles sample badly on software GL at grazing angles
+          const ground = new THREE.Mesh(
+            keepGeo(new THREE.PlaneGeometry(170, 170, 56, 56)),
+            keepMat(
+              new THREE.MeshStandardMaterial({
+                map: gm,
+                roughnessMap: gr,
+                roughness: 1.0,
+                metalness: 0.36,
+                envMapIntensity: 1.05,
+                color: 0xcfd3c8,
+              })
+            )
+          );
+          ground.rotation.x = -Math.PI / 2;
+          ground.position.y = -1.72;
+          root.add(ground);
+        }
+
+        /* ---- monolith / rift at the north ---- */
+        const mono = new THREE.Group();
+        mono.position.set(-3.0, -1.72, -36);
+        root.add(mono);
+        {
+          // fractured five-sided spire
+          const g = keepGeo(new THREE.CylinderGeometry(0.7, 3.8, 32, 5, 9, false));
+          const pos = g.attributes.position;
+          for (let i = 0; i < pos.count; i++) {
+            const px = pos.getX(i);
+            const py = pos.getY(i);
+            const pz = pos.getZ(i);
+            const ang = Math.atan2(pz, px);
+            const k = 1 + 0.13 * Math.sin(py * 0.85 + ang * 2.2) + 0.055 * Math.sin(py * 2.3 + ang * 4.0);
+            const tw = py * 0.05;
+            const nx = px * k;
+            const nz = pz * k;
+            pos.setX(i, nx * Math.cos(tw) - nz * Math.sin(tw));
+            pos.setZ(i, nx * Math.sin(tw) + nz * Math.cos(tw));
+            pos.setY(i, py + Math.sin(ang * 3 + py * 0.4) * 0.4);
+          }
+          g.computeVertexNormals();
+          const body = new THREE.Mesh(
+            g,
+            keepMat(
+              new THREE.MeshStandardMaterial({
+                color: 0x151b1c,
+                roughness: 0.6,
+                metalness: 0.38,
+                flatShading: true,
+                envMapIntensity: 0.7,
+              })
+            )
+          );
+          body.position.y = 16;
+          mono.add(body);
+          // side shards
+          const shardMat = keepMat(new THREE.MeshStandardMaterial({ color: 0x101617, roughness: 0.7, metalness: 0.2, flatShading: true }));
+          for (const [sx, sy, sz, sw, sh, rz] of [
+            [-4.6, 7.5, 1.2, 1.7, 14, 0.24],
+            [4.0, 6, 0.6, 1.4, 10, -0.3],
+            [1.0, 12, -2.6, 1.1, 8, 0.1],
+          ]) {
+            const s = new THREE.Mesh(keepGeo(new THREE.ConeGeometry(sw, sh, 4, 2)), shardMat);
+            s.position.set(sx, sy, sz);
+            s.rotation.z = rz;
+            s.rotation.y = sx * 0.3;
+            mono.add(s);
+          }
+          // ember wound: additive jagged slash, leaning into the spire
+          const sc = cv(96, 512);
+          const sx2 = sc.getContext('2d');
+          sx2.fillStyle = '#000';
+          sx2.fillRect(0, 0, 96, 512);
+          sx2.shadowColor = '#ff7a30';
+          sx2.shadowBlur = 16;
+          const line = (ox, lw, col) => {
+            sx2.strokeStyle = col;
+            sx2.lineWidth = lw;
+            sx2.beginPath();
+            let px = 48 + ox;
+            sx2.moveTo(px, 16);
+            for (let y = 24; y <= 500; y += 20) {
+              px = 48 + ox + Math.sin(y * 0.05) * 4.5 + Math.sin(y * 0.17) * 2.2;
+              sx2.lineTo(px, y);
+            }
+            sx2.stroke();
+          };
+          line(0, 11, '#ff5a20');
+          line(0, 4.6, '#ffb060');
+          line(0, 1.8, '#fff0c8');
+          // a couple of branch fissures
+          sx2.lineWidth = 2;
+          sx2.strokeStyle = '#ff8a48';
+          for (const by of [140, 260, 372]) {
+            sx2.beginPath();
+            sx2.moveTo(48, by);
+            sx2.lineTo(56 + rnd() * 12, by + 26 + rnd() * 20);
+            sx2.stroke();
+          }
+          const st = keepTex(tex(sc));
+          const slash = new THREE.Mesh(
+            keepGeo(new THREE.PlaneGeometry(2.0, 23)),
+            keepMat(
+              new THREE.MeshBasicMaterial({
+                map: st,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                color: new THREE.Color().setRGB(1.45, 0.82, 0.44),
+                fog: false,
+              })
+            )
+          );
+          slash.position.set(0.25, 15.4, 4.05);
+          slash.rotation.x = -0.13;
+          slash.rotation.z = 0.03;
+          mono.add(slash);
+          // warm spill at the foot of the spire
+          const gc = cv(256, 256);
+          const gx = gc.getContext('2d');
+          const gg = gx.createRadialGradient(128, 128, 0, 128, 128, 128);
+          gg.addColorStop(0, 'rgba(255,128,52,0.85)');
+          gg.addColorStop(0.4, 'rgba(190,70,26,0.34)');
+          gg.addColorStop(1, 'rgba(0,0,0,0)');
+          gx.fillStyle = '#000';
+          gx.fillRect(0, 0, 256, 256);
+          gx.fillStyle = gg;
+          gx.fillRect(0, 0, 256, 256);
+          const glow = new THREE.Mesh(
+            keepGeo(new THREE.PlaneGeometry(26, 20)),
+            keepMat(
+              new THREE.MeshBasicMaterial({
+                map: keepTex(tex(gc)),
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                color: new THREE.Color().setRGB(0.82, 0.48, 0.28),
+                fog: false,
+              })
+            )
+          );
+          glow.position.set(0.2, 4.2, 5.0);
+          mono.add(glow);
+          // floating shards orbiting the wound
+          const fm = keepMat(new THREE.MeshStandardMaterial({ color: 0x1b2223, roughness: 0.5, metalness: 0.5, flatShading: true }));
+          for (let i = 0; i < 9; i++) {
+            const s = new THREE.Mesh(keepGeo(new THREE.OctahedronGeometry(0.35 + rnd() * 0.75, 0)), fm);
+            s.position.set((rnd() - 0.5) * 12, 7 + rnd() * 18, 3.2 + rnd() * 4.5);
+            s.rotation.set(rnd() * 3, rnd() * 3, rnd() * 3);
+            s.userData.spin = 0.15 + rnd() * 0.4;
+            s.userData.baseY = s.position.y;
+            s.userData.ph = rnd() * TAU;
+            mono.add(s);
+          }
+        }
+
+        /* ---- inverted city silhouettes with sparse lit windows ---- */
+        {
+          const blockSpecs = [
+            [-25, -31, 8, 15, 7, 0.28, 0],
+            [-19, -43, 7, 21, 7, -0.32, 0],
+            [-36, -45, 10, 14, 9, 0.1, 0],
+            [-29, -25, 5, 9, 5, -0.2, 1],
+            [-14.5, -51, 6, 23, 6, 0.15, 0],
+            [-44, -34, 9, 18, 8, 0.4, 0],
+            [23, -29, 7, 14, 7, -0.3, 0],
+            [30, -42, 9, 21, 8, 0.25, 0],
+            [22, -50, 6, 18, 6, -0.1, 0],
+            [41, -48, 10, 16, 9, 0.2, 0],
+            [30, -20, 5, 10, 5, 0.5, 1],
+            [-24, -63, 10, 16, 8, 0.2, 0],
+            [26, -65, 11, 13, 8, -0.25, 0],
+            [0, -84, 15, 11, 8, 0.05, 0],
+          ];
+          const winCanvases = [1, 2, 3].map((s) => {
+            const c = cv(128, 256);
+            const x = c.getContext('2d');
+            const r = seeded(900 + s);
+            x.fillStyle = '#040a0b';
+            x.fillRect(0, 0, 128, 256);
+            for (let fy = 8; fy < 250; fy += 14) {
+              for (let fx = 7; fx < 122; fx += 11) {
+                const lit = r() < 0.14;
+                if (lit) {
+                  const warm = r() > 0.16;
+                  x.fillStyle = warm ? (r() < 0.4 ? '#ffb66e' : '#ff8442') : '#7bdfe8';
+                  x.globalAlpha = 0.35 + r() * 0.5;
+                } else {
+                  x.fillStyle = '#0a1213';
+                  x.globalAlpha = 0.9;
+                }
+                x.fillRect(fx, fy, 5, 7);
+              }
+            }
+            x.globalAlpha = 1;
+            return c;
+          });
+          const windowTex = winCanvases.map((c) => keepTex(tex(c, { repeat: true })));
+          for (const [bx, bz, w, h, d, ry, hang] of blockSpecs) {
+            const t = windowTex[Math.floor(rnd() * windowTex.length)].clone();
+            t.needsUpdate = true;
+            t.repeat.set(Math.max(1, Math.round(w / 7)), Math.max(1, Math.round(h / 13)));
+            keepTex(t);
+            const m = new THREE.Mesh(
+              keepGeo(new THREE.BoxGeometry(w, h, d)),
+              keepMat(new THREE.MeshBasicMaterial({ map: t, color: 0x707a78, fog: true }))
+            );
+            m.position.set(bx, hang ? 22 - h / 2 : -1.7 + h / 2, bz);
+            m.rotation.y = ry;
+            root.add(m);
+          }
+        }
+
+        /* ---- eclipse / memory ring behind the spire ---- */
+        {
+          const c = cv(512, 512);
+          const x = c.getContext('2d');
+          x.fillStyle = '#000';
+          x.fillRect(0, 0, 512, 512);
+          const cx = 256;
+          const cy = 256;
+          // outer corona
+          let g = x.createRadialGradient(cx, cy, 118, cx, cy, 256);
+          g.addColorStop(0, 'rgba(255,120,48,0)');
+          g.addColorStop(0.32, 'rgba(255,112,42,0.95)');
+          g.addColorStop(0.42, 'rgba(255,74,26,0.5)');
+          g.addColorStop(0.68, 'rgba(120,38,16,0.2)');
+          g.addColorStop(1, 'rgba(0,0,0,0)');
+          x.fillStyle = g;
+          x.fillRect(0, 0, 512, 512);
+          // eclipse disc (dark) with hot rim
+          x.fillStyle = '#020303';
+          x.beginPath();
+          x.arc(cx, cy, 121, 0, TAU);
+          x.fill();
+          x.strokeStyle = '#ffb062';
+          x.lineWidth = 5;
+          x.shadowColor = '#ff6b2a';
+          x.shadowBlur = 28;
+          x.beginPath();
+          x.arc(cx, cy, 121, 0, TAU);
+          x.stroke();
+          x.strokeStyle = '#ffe4b0';
+          x.lineWidth = 1.6;
+          x.beginPath();
+          x.arc(cx, cy, 123, 0, TAU);
+          x.stroke();
+          x.shadowBlur = 0;
+          // coronal flares
+          for (let i = 0; i < 44; i++) {
+            const a = (i / 44) * TAU + rnd() * 0.06;
+            const len = 12 + rnd() * 58;
+            x.strokeStyle = `rgba(255,${120 + rnd() * 80},${50 + rnd() * 40},${0.16 + rnd() * 0.42})`;
+            x.lineWidth = 1 + rnd() * 5;
+            x.beginPath();
+            x.moveTo(cx + Math.cos(a) * 125, cy + Math.sin(a) * 125);
+            x.lineTo(cx + Math.cos(a) * (125 + len), cy + Math.sin(a) * (125 + len));
+            x.stroke();
+          }
+          const et = keepTex(tex(c));
+          const ring = new THREE.Mesh(
+            keepGeo(new THREE.PlaneGeometry(46, 46)),
+            keepMat(
+              new THREE.MeshBasicMaterial({
+                map: et,
+                transparent: true,
+                blending: THREE.AdditiveBlending,
+                depthWrite: false,
+                color: new THREE.Color().setRGB(1.28, 0.88, 0.58),
+                fog: false,
+              })
+            )
+          );
+          ring.position.set(3.6, 15.4, -70);
+          root.add(ring);
+        }
+
+        /* ---- soft god-ray shafts from the upper left ---- */
+        {
+          const c = cv(128, 256);
+          const x = c.getContext('2d');
+          x.clearRect(0, 0, 128, 256);
+          for (let i = 0; i < 26; i++) {
+            const px = 22 + rnd() * 84;
+            const ww = 3 + rnd() * 9;
+            const gg = x.createLinearGradient(px - ww, 0, px + ww, 0);
+            gg.addColorStop(0, 'rgba(255,186,120,0)');
+            gg.addColorStop(0.5, `rgba(255,186,120,${0.22 + rnd() * 0.3})`);
+            gg.addColorStop(1, 'rgba(255,186,120,0)');
+            x.fillStyle = gg;
+            x.fillRect(px - ww, 0, ww * 2, 256);
+          }
+          x.globalCompositeOperation = 'destination-in';
+          const vg = x.createLinearGradient(0, 0, 0, 256);
+          vg.addColorStop(0, 'rgba(0,0,0,0.95)');
+          vg.addColorStop(0.5, 'rgba(0,0,0,0.45)');
+          vg.addColorStop(1, 'rgba(0,0,0,0)');
+          x.fillStyle = vg;
+          x.fillRect(0, 0, 128, 256);
+          x.globalCompositeOperation = 'source-over';
+          const st = keepTex(tex(c));
+          const specs = [
+            [-15.0, 9.5, -32, 9.0, 32, 0.52, 0.17],
+            [-8.2, 11.2, -36, 6.5, 28, 0.44, 0.13],
+            [9.0, 12.4, -39, 5.0, 25, -0.4, 0.07],
+          ];
+          for (const [sx, sy, sz, sw, sh, rz, op] of specs) {
+            const m = new THREE.Mesh(
+              keepGeo(new THREE.PlaneGeometry(sw, sh)),
+              keepMat(
+                new THREE.MeshBasicMaterial({
+                  map: st,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  side: THREE.DoubleSide,
+                  opacity: op,
+                  color: new THREE.Color().setRGB(1.25, 0.8, 0.52),
+                  fog: false,
+                })
+              )
+            );
+            m.position.set(sx, sy, sz);
+            m.rotation.z = rz;
+            root.add(m);
+          }
+        }
+
+        /* ---- glowing ground fissures ---- */
+        {
+          const c = cv(512, 64);
+          const x = c.getContext('2d');
+          x.fillStyle = '#000';
+          x.fillRect(0, 0, 512, 64);
+          const drawCrack = (lw, col, blur) => {
+            x.save();
+            x.shadowColor = '#ff6a28';
+            x.shadowBlur = blur;
+            x.strokeStyle = col;
+            x.lineWidth = lw;
+            x.beginPath();
+            let yy = 32;
+            x.moveTo(4, yy);
+            for (let px = 20; px <= 508; px += 16) {
+              yy = 32 + Math.sin(px * 0.045) * 11 + (rnd() - 0.5) * 10;
+              x.lineTo(px, yy);
+            }
+            x.stroke();
+            x.restore();
+          };
+          drawCrack(9, '#ff5a22', 16);
+          drawCrack(4, '#ffb060', 6);
+          drawCrack(1.5, '#fff0c8', 0);
+          const ct = keepTex(tex(c));
+          const specs = [
+            [4.6, -6.2, 7.0, 0.6, 0.62, 0.34],
+            [-6.6, -9.8, 9.5, 0.75, -0.35, 0.28],
+            [8.6, -13.2, 6.5, 0.55, 1.25, 0.22],
+          ];
+          for (const [gx, gz, gw, gh, rz, op] of specs) {
+            const m = new THREE.Mesh(
+              keepGeo(new THREE.PlaneGeometry(gw, gh)),
+              keepMat(
+                new THREE.MeshBasicMaterial({
+                  map: ct,
+                  transparent: true,
+                  blending: THREE.AdditiveBlending,
+                  depthWrite: false,
+                  opacity: op,
+                  color: new THREE.Color().setRGB(1.5, 0.9, 0.55),
+                  fog: false,
+                })
+              )
+            );
+            m.rotation.x = -Math.PI / 2;
+            m.rotation.z = rz;
+            m.position.set(gx, -1.705, gz);
+            root.add(m);
+          }
+        }
+
+        /* ---- horizon mist ---- */
+        {
+          const c = cv(256, 64);
+          const x = c.getContext('2d');
+          const g = x.createLinearGradient(0, 0, 0, 64);
+          g.addColorStop(0, 'rgba(74,98,98,0)');
+          g.addColorStop(0.52, 'rgba(96,124,120,0.5)');
+          g.addColorStop(1, 'rgba(20,30,30,0)');
+          x.fillStyle = g;
+          x.fillRect(0, 0, 256, 64);
+          const mt = keepTex(tex(c));
+          for (const [mz, my, mw, mh, op] of [
+            [-26, 0.6, 70, 7, 0.52],
+            [-40, 1.6, 96, 9, 0.42],
+          ]) {
+            const m = new THREE.Mesh(
+              keepGeo(new THREE.PlaneGeometry(mw, mh)),
+              keepMat(
+                new THREE.MeshBasicMaterial({
+                  map: mt,
+                  transparent: true,
+                  depthWrite: false,
+                  opacity: op,
+                  fog: false,
+                  color: 0x9fb6ae,
+                  blending: THREE.NormalBlending,
+                })
+              )
+            );
+            m.position.set(0, my, mz);
+            root.add(m);
+          }
+        }
+
+        /* ---- drifting ash & embers ---- */
+        const DUST_N = 300;
+        const dustPos = new Float32Array(DUST_N * 3);
+        const dustCol = new Float32Array(DUST_N * 3);
+        const dustVel = new Float32Array(DUST_N * 3);
+        const dustBase = new Float32Array(DUST_N);
+        for (let i = 0; i < DUST_N; i++) {
+          const i3 = i * 3;
+          dustPos[i3] = (rnd() - 0.5) * 34;
+          dustPos[i3 + 1] = 0.8 + rnd() * 8.8;
+          dustPos[i3 + 2] = -29.5 + rnd() * 23;
+          dustBase[i] = dustPos[i3];
+          dustVel[i3] = (rnd() - 0.5) * 0.14;
+          dustVel[i3 + 1] = 0.06 + rnd() * 0.28;
+          dustVel[i3 + 2] = (rnd() - 0.5) * 0.1;
+          const cold = rnd() < 0.14;
+          const br = 0.45 + rnd() * 0.9;
+          dustCol[i3] = (cold ? 0.4 : 1.0) * br;
+          dustCol[i3 + 1] = (cold ? 0.85 : 0.48) * br;
+          dustCol[i3 + 2] = (cold ? 0.92 : 0.22) * br;
+        }
+        const dustGeo = keepGeo(new THREE.BufferGeometry());
+        dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
+        dustGeo.setAttribute('color', new THREE.BufferAttribute(dustCol, 3));
+        const dc = cv(64, 64);
+        const dx = dc.getContext('2d');
+        const dg = dx.createRadialGradient(32, 32, 0, 32, 32, 30);
+        dg.addColorStop(0, 'rgba(255,255,255,1)');
+        dg.addColorStop(0.35, 'rgba(255,255,255,0.6)');
+        dg.addColorStop(1, 'rgba(255,255,255,0)');
+        dx.fillStyle = dg;
+        dx.fillRect(0, 0, 64, 64);
+        const dustMat = keepMat(
+          new THREE.PointsMaterial({
+            size: 0.06,
+            map: keepTex(tex(dc)),
+            transparent: true,
+            opacity: 0.85,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+            vertexColors: true,
+            sizeAttenuation: true,
+            fog: false,
+          })
+        );
+        const dust = new THREE.Points(dustGeo, dustMat);
+        dust.frustumCulled = false;
+        root.add(dust);
+
+        /* ---- neutral grey studio (silhouette / form study) ---- */
+        const grey = new THREE.Group();
+        grey.visible = false;
+        scene.add(grey);
+        {
+          const gm = keepMat(new THREE.MeshStandardMaterial({ color: 0x5b6364, roughness: 0.86, metalness: 0.05 }));
+          const back = new THREE.Mesh(keepGeo(new THREE.PlaneGeometry(80, 40)), gm);
+          back.position.set(0, 8, -16);
+          grey.add(back);
+          const floor = new THREE.Mesh(keepGeo(new THREE.PlaneGeometry(80, 50)), keepMat(new THREE.MeshStandardMaterial({ color: 0x343b3c, roughness: 0.7, metalness: 0.2 })));
+          floor.rotation.x = -Math.PI / 2;
+          floor.position.set(0, -1.72, -14);
+          grey.add(floor);
+        }
+
+        let dustT = 0;
+        function update(dt) {
+          dustT += dt;
+          for (let i = 0; i < DUST_N; i++) {
+            const i3 = i * 3;
+            dustPos[i3] += (dustVel[i3] + Math.sin(dustT * 0.5 + i) * 0.08) * dt;
+            dustPos[i3 + 1] += dustVel[i3 + 1] * dt;
+            dustPos[i3 + 2] += dustVel[i3 + 2] * dt;
+            if (dustPos[i3 + 1] > 9.8) dustPos[i3 + 1] = 0.05;
+            if (dustPos[i3] > 20) dustPos[i3] = -20;
+            if (dustPos[i3] < -20) dustPos[i3] = 20;
+          }
+          dustGeo.attributes.position.needsUpdate = true;
+          mono.children.forEach((c) => {
+            if (c.userData.spin) {
+              c.rotation.y += c.userData.spin * dt;
+              c.position.y = c.userData.baseY + Math.sin(dustT * 0.6 + c.userData.ph) * 0.45;
+            }
+          });
+        }
+        function dispose() {
+          scene.remove(root);
+          scene.remove(grey);
+          root.traverse((o) => {
+            if (o.isMesh || o.isPoints) {
+              o.geometry?.dispose?.();
+              o.material?.dispose?.();
+            }
+          });
+          grey.traverse((o) => {
+            if (o.isMesh) {
+              o.geometry?.dispose?.();
+              o.material?.dispose?.();
+            }
+          });
+          for (const t of trash) if (t && t.isTexture) t.dispose();
+        }
+        return { root, grey, update, dispose };
+      }
+
+      const backdrop = buildBackdrop();
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Scene lighting (the weapon brings its own short-range camera lights)
+      // ─────────────────────────────────────────────────────────────────────
+      const hemi = new THREE.HemisphereLight(0x2a4b51, 0x160f0a, 0.36);
+      scene.add(hemi);
+      const warmDir = new THREE.DirectionalLight(0xffa56c, 1.0);
+      warmDir.position.set(-8, 11, 6);
+      scene.add(warmDir);
+      const coolDir = new THREE.DirectionalLight(0x58cfe0, 0.42);
+      coolDir.position.set(8, 4.5, 6);
+      scene.add(coolDir);
+      const monoLight = new THREE.PointLight(0xff7a38, 90, 55, 2);
+      monoLight.position.set(-2, 7.5, -28);
+      scene.add(monoLight);
+      const groundLight = new THREE.PointLight(0xffb27a, 34, 26, 2);
+      groundLight.position.set(-2.2, 4.4, -7.5);
+      scene.add(groundLight);
+      const groundSpot = new THREE.SpotLight(0xffb27a, 340, 55, 0.95, 0.9, 2);
+      groundSpot.position.set(-5, 14, 4);
+      groundSpot.target.position.set(0.5, -1.5, -9);
+      scene.add(groundSpot);
+      scene.add(groundSpot.target);
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Post chain — UnrealBloom matches the game's HDR bloom treatment
+      // ─────────────────────────────────────────────────────────────────────
+      let useBloom = params.get('bloom') !== '0';
+      const composer = new EffectComposer(renderer);
+      composer.setSize(window.innerWidth, window.innerHeight);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloomPass = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.72, 0.78);
+      composer.addPass(bloomPass);
+      composer.addPass(new OutputPass());
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  The star of the show
+      // ─────────────────────────────────────────────────────────────────────
+      const weapon = createWeapon({ camera, scene });
+      const defaultKeyPos = weapon.lights.key.position.clone();
+      const defaultFillPos = weapon.lights.fill.position.clone();
+      const defaultKeyI = weapon.lights.key.intensity;
+      const defaultFillI = weapon.lights.fill.intensity;
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Lab state
+      // ─────────────────────────────────────────────────────────────────────
+      const STATE_LABELS = { idle: 'IDLE', ads: 'ADS · AIM', sprint: 'SPRINT', reload: 'RELOAD', inspect: 'INSPECT' };
+      const sim = {
+        time: 0,
+        state: 'idle',
+        paused: true,
+        inspectOn: false,
+        inspect: { yaw: 1.08, pitch: -0.06, zoom: 1.52 },
+        backdrop: params.get('bg') || 'scene',
+        reticle: params.get('reticle') === '1',
+        hud: params.get('hud') !== '0',
+        bloom: useBloom,
+        lab: { moving: 0, sprinting: false, aiming: false, reloading: false, grounded: true, lookDX: 0, lookDY: 0 },
+      };
+      let frameCalls = 0;
+      let frameTris = 0;
+      let fpsEma = 60;
+      let lastMuzzle = new THREE.Vector3();
+      let dragging = false;
+      let dragMoved = 0;
+      let dragX = 0;
+      let dragY = 0;
+
+      const el = {
+        state: $('t-state'),
+        fov: $('t-fov'),
+        ads: $('t-ads'),
+        reload: $('t-reload'),
+        muzzle: $('t-muzzle'),
+        calls: $('t-calls'),
+        tris: $('t-tris'),
+        fps: $('t-fps'),
+        bar: $('t-bar'),
+        chip: $('inspect-chip'),
+        dock: $('dock'),
+      };
+
+      function applyInspectPose() {
+        if (!sim.inspectOn) return;
+        const yaw = sim.inspect.yaw;
+        const pitch = sim.inspect.pitch;
+        const zoom = sim.inspect.zoom;
+        const zc = -0.25; // gun's visual centre along its axis
+        weapon.group.position.set(-zc * Math.sin(yaw), 0.015, -zoom + zc * Math.cos(yaw));
+        weapon.group.rotation.set(pitch, yaw, 0);
+      }
+
+      function setState(name, opts = {}) {
+        if (!STATE_LABELS[name]) name = 'idle';
+        if (name === 'reload') {
+          if (sim.state !== 'reload') weapon.cancelReload();
+          weapon.startReload(opts.duration || 1.8);
+          sim.lab.reloading = true;
+          sim.lab.aiming = false;
+          sim.lab.sprinting = false;
+          sim.lab.moving = 0;
+        } else {
+          if (sim.state === 'reload') weapon.cancelReload();
+          sim.lab.reloading = false;
+          sim.lab.aiming = name === 'ads';
+          sim.lab.sprinting = name === 'sprint';
+          sim.lab.moving = name === 'sprint' ? 1 : 0;
+        }
+        const wasInspect = sim.inspectOn;
+        sim.inspectOn = name === 'inspect';
+        if (sim.inspectOn && !wasInspect) {
+          weapon.debug.setLightOverride(true);
+          // bring the camera-local key / fill lights out to the showcase distance
+          weapon.lights.key.position.set(-0.72, 0.76, -0.5);
+          weapon.lights.key.intensity = 9.5;
+          weapon.lights.fill.position.set(0.5, -0.55, -0.62);
+          weapon.lights.fill.intensity = 3.2;
+        } else if (!sim.inspectOn && wasInspect) {
+          weapon.debug.setLightOverride(false);
+          weapon.lights.key.position.copy(defaultKeyPos);
+          weapon.lights.key.intensity = defaultKeyI;
+          weapon.lights.fill.position.copy(defaultFillPos);
+          weapon.lights.fill.intensity = defaultFillI;
+        }
+        sim.state = name;
+        updateButtons();
+        updateHud();
+      }
+
+      function setBackdrop(name) {
+        if (!['scene', 'grey', 'black'].includes(name)) name = 'scene';
+        sim.backdrop = name;
+        const isScene = name === 'scene';
+        backdrop.root.visible = isScene;
+        backdrop.grey.visible = name === 'grey';
+        scene.fog = isScene ? sceneFog : null;
+        if (isScene) {
+          scene.background.set(0x061112);
+          scene.environmentIntensity = 0.6;
+          warmDir.intensity = 1.0;
+          coolDir.intensity = 0.42;
+          hemi.intensity = 0.36;
+          monoLight.intensity = 90;
+          monoLight.visible = true;
+          if (typeof groundLight !== 'undefined') groundLight.visible = true;
+          if (typeof groundSpot !== 'undefined') groundSpot.visible = true;
+          renderer.toneMappingExposure = 1.0;
+        } else if (name === 'grey') {
+          scene.background.set(0x2c3233);
+          scene.environmentIntensity = 0.5;
+          warmDir.intensity = 1.5;
+          coolDir.intensity = 0.75;
+          hemi.intensity = 0.9;
+          monoLight.visible = false;
+          if (typeof groundLight !== 'undefined') groundLight.visible = false;
+          if (typeof groundSpot !== 'undefined') groundSpot.visible = false;
+          renderer.toneMappingExposure = 1.0;
+        } else {
+          scene.background.set(0x020303);
+          scene.environmentIntensity = 0.45;
+          warmDir.intensity = 0.8;
+          coolDir.intensity = 0.35;
+          hemi.intensity = 0.32;
+          monoLight.visible = false;
+          if (typeof groundLight !== 'undefined') groundLight.visible = false;
+          if (typeof groundSpot !== 'undefined') groundSpot.visible = false;
+          renderer.toneMappingExposure = 1.0;
+        }
+        updateButtons();
+      }
+
+      function setHud(on) {
+        sim.hud = !!on;
+        document.body.classList.toggle('clean', !sim.hud);
+        updateButtons();
+      }
+      function setReticle(on) {
+        sim.reticle = !!on;
+        document.body.classList.toggle('show-reticle', sim.reticle);
+        updateButtons();
+      }
+      function setBloom(on) {
+        sim.bloom = !!on;
+        updateButtons();
+      }
+      function setInspect(yaw, pitch, zoom) {
+        if (Number.isFinite(yaw)) sim.inspect.yaw = yaw;
+        if (Number.isFinite(pitch)) sim.inspect.pitch = clamp(pitch, -1.25, 1.25);
+        if (Number.isFinite(zoom)) sim.inspect.zoom = clamp(zoom, 0.85, 2.4);
+      }
+
+      function updateButtons() {
+        if (!el.dock) return;
+        el.dock.querySelectorAll('button[data-state]').forEach((b) => {
+          b.classList.toggle('active', b.dataset.state === sim.state);
+        });
+        const bd = el.dock.querySelector('button[data-action="backdrop"]');
+        if (bd) bd.textContent = 'Backdrop · ' + sim.backdrop;
+        const rt = el.dock.querySelector('button[data-action="reticle"]');
+        if (rt) rt.classList.toggle('active', sim.reticle);
+        const hd = el.dock.querySelector('button[data-action="hud"]');
+        if (hd) hd.classList.toggle('active', sim.hud);
+        if (el.chip) el.chip.classList.toggle('on', sim.inspectOn);
+      }
+
+      function updateHud() {
+        const d = weapon.debug;
+        if (el.state) el.state.textContent = STATE_LABELS[sim.state] || sim.state.toUpperCase();
+        if (el.fov) el.fov.textContent = camera.fov.toFixed(1) + '°';
+        if (el.ads) el.ads.textContent = d.ads.toFixed(2);
+        if (el.reload) el.reload.textContent = d.reloading ? Math.round(d.reloadProgress * 100) + '%' : '—';
+        if (el.muzzle) el.muzzle.textContent = `${lastMuzzle.x.toFixed(2)} ${lastMuzzle.y.toFixed(2)} ${lastMuzzle.z.toFixed(2)}`;
+        if (el.calls) el.calls.textContent = String(frameCalls);
+        if (el.tris) el.tris.textContent = frameTris >= 1000 ? (frameTris / 1000).toFixed(1) + 'k' : String(frameTris);
+        if (el.fps) el.fps.textContent = sim.paused ? 'PAUSED' : Math.round(fpsEma) + ' FPS';
+        if (el.bar) {
+          const v = d.reloading ? d.reloadProgress : clamp(d.ads, 0, 1);
+          el.bar.style.width = Math.round(clamp(v, 0, 1) * 100) + '%';
+        }
+      }
+
+      function stepOnce(dt) {
+        if (sim.state === 'reload' && !weapon.debug.reloading) {
+          sim.state = 'idle';
+          sim.lab.reloading = false;
+          updateButtons();
+        }
+        const targetFov = sim.inspectOn ? 30 : sim.lab.aiming ? 46 : 72 + (sim.lab.sprinting ? 4.5 : 0);
+        camera.fov += (targetFov - camera.fov) * (1 - Math.exp(-11 * dt));
+        if (Math.abs(camera.fov - targetFov) < 0.01) camera.fov = targetFov;
+        camera.updateProjectionMatrix();
+        weapon.update(dt, sim.time, sim.lab);
+        sim.time += dt;
+        sim.lab.lookDX = 0;
+        sim.lab.lookDY = 0;
+        backdrop.update(dt);
+        if (!sim.inspectOn) weapon.muzzleWorldPosition(lastMuzzle);
+      }
+
+      function renderFrame() {
+        if (sim.inspectOn) applyInspectPose();
+        renderer.info.reset();
+        if (sim.bloom) composer.render(1 / 60);
+        else renderer.render(scene, camera);
+        frameCalls = renderer.info.render.calls;
+        frameTris = renderer.info.render.triangles;
+      }
+
+      let muzzlePeak = 0;
+      function doFire() {
+        const m = weapon.fire();
+        lastMuzzle.copy(m);
+        muzzlePeak = Math.max(muzzlePeak, camera.position.distanceTo(m));
+        return m;
+      }
+
+      function advance(sec) {
+        sec = Math.max(0, Number(sec) || 0);
+        const n = Math.max(1, Math.ceil(sec / (1 / 60)));
+        const dt = sec / n;
+        for (let i = 0; i < n; i++) stepOnce(dt);
+        renderFrame();
+        updateHud();
+        return stats();
+      }
+
+      function stats() {
+        const d = weapon.debug;
+        return {
+          state: sim.state,
+          paused: sim.paused,
+          fov: +camera.fov.toFixed(2),
+          ads: +d.ads.toFixed(3),
+          reloading: d.reloading,
+          reloadProgress: +d.reloadProgress.toFixed(3),
+          flash: +d.flash.toFixed(3),
+          calls: frameCalls,
+          triangles: frameTris,
+          fps: +fpsEma.toFixed(1),
+          weaponMeshes: d.drawMeshes,
+          staticParts: d.staticParts,
+          staticTriangles: d.staticTriangles,
+          staticMeshes: d.staticMeshes,
+          muzzle: lastMuzzle.toArray().map((v) => +v.toFixed(4)),
+          camera: camera.position.toArray().map((v) => +v.toFixed(3)),
+          backdrop: sim.backdrop,
+          bloom: sim.bloom,
+          renderer: {
+            calls: renderer.info.render.calls,
+            triangles: renderer.info.render.triangles,
+          },
+          memory: { ...renderer.info.memory },
+        };
+      }
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Input
+      // ─────────────────────────────────────────────────────────────────────
+      const stateKeys = { 1: 'idle', 2: 'ads', 3: 'sprint', 4: 'reload', 5: 'inspect' };
+      window.addEventListener('keydown', (e) => {
+        if (e.target && /INPUT|TEXTAREA/.test(e.target.tagName)) return;
+        if (e.code === 'Space') {
+          e.preventDefault();
+          if (sim.state === 'inspect') return;
+          doFire();
+          if (sim.paused) advance(1 / 60);
+          return;
+        }
+        if (stateKeys[e.key]) {
+          setState(stateKeys[e.key]);
+          if (!sim.paused) {
+            // live switch; loop handles the rest
+          } else {
+            advance(0.01);
+          }
+          return;
+        }
+        if (e.key === 'r' || e.key === 'R') {
+          setState('reload');
+          if (sim.paused) advance(1 / 60);
+        } else if (e.key === 'b' || e.key === 'B') {
+          cycleBackdrop();
+        } else if (e.key === 'h' || e.key === 'H') {
+          setHud(!sim.hud);
+        } else if (e.key === 'c' || e.key === 'C') {
+          setReticle(!sim.reticle);
+        }
+      });
+
+      function cycleBackdrop() {
+        const order = ['scene', 'grey', 'black'];
+        setBackdrop(order[(order.indexOf(sim.backdrop) + 1) % order.length]);
+        if (sim.paused) renderFrame();
+      }
+
+      el.dock.addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        if (btn.dataset.state) {
+          setState(btn.dataset.state);
+          if (sim.paused) advance(1 / 60);
+          return;
+        }
+        const a = btn.dataset.action;
+        if (a === 'fire') {
+          if (sim.state === 'inspect') setState('idle');
+          doFire();
+          if (sim.paused) advance(1 / 60);
+        } else if (a === 'backdrop') {
+          cycleBackdrop();
+        } else if (a === 'reticle') {
+          setReticle(!sim.reticle);
+        } else if (a === 'hud') {
+          setHud(!sim.hud);
+        }
+      });
+
+      // inspect drag + zoom; click-to-fire otherwise
+      canvas.addEventListener('pointerdown', (e) => {
+        if (e.button !== 0) return;
+        dragging = true;
+        dragMoved = 0;
+        dragX = e.clientX;
+        dragY = e.clientY;
+        canvas.setPointerCapture?.(e.pointerId);
+      });
+      canvas.addEventListener('pointermove', (e) => {
+        if (!dragging) return;
+        const dx = e.clientX - dragX;
+        const dy = e.clientY - dragY;
+        dragMoved += Math.abs(dx) + Math.abs(dy);
+        dragX = e.clientX;
+        dragY = e.clientY;
+        if (sim.inspectOn) {
+          setInspect(sim.inspect.yaw - dx * 0.006, sim.inspect.pitch + dy * 0.005, sim.inspect.zoom);
+          if (sim.paused) advance(0);
+        }
+      });
+      canvas.addEventListener('pointerup', (e) => {
+        if (!dragging) return;
+        dragging = false;
+        canvas.releasePointerCapture?.(e.pointerId);
+        if (dragMoved < 5 && sim.state !== 'inspect' && e.button === 0) {
+          doFire();
+          if (sim.paused) advance(1 / 60);
+        }
+      });
+      canvas.addEventListener(
+        'wheel',
+        (e) => {
+          if (!sim.inspectOn) return;
+          e.preventDefault();
+          setInspect(sim.inspect.yaw, sim.inspect.pitch, sim.inspect.zoom + Math.sign(e.deltaY) * 0.09);
+          if (sim.paused) advance(0);
+        },
+        { passive: false }
+      );
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Resize + loop
+      // ─────────────────────────────────────────────────────────────────────
+      function resize() {
+        const w = window.innerWidth;
+        const h = window.innerHeight;
+        renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+        renderer.setSize(w, h, false);
+        composer.setSize(w, h);
+        bloomPass.setSize(w, h);
+        camera.aspect = w / h;
+        camera.updateProjectionMatrix();
+        document.body.classList.toggle('narrow', w < 1180);
+      }
+      window.addEventListener('resize', resize);
+
+      let lastNow = 0;
+      let rafId = 0;
+      function frame(now) {
+        rafId = requestAnimationFrame(frame);
+        const raw = (now - lastNow) / 1000;
+        lastNow = now;
+        if (sim.paused) return;
+        const dt = clamp(raw, 0.0005, 0.05);
+        fpsEma = fpsEma * 0.92 + (1 / Math.max(raw, 0.001)) * 0.08;
+        stepOnce(dt);
+        renderFrame();
+        updateHud();
+      }
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Public QA / automation surface
+      // ─────────────────────────────────────────────────────────────────────
+      function pause() {
+        sim.paused = true;
+        updateHud();
+      }
+      function resume() {
+        sim.paused = false;
+        lastNow = performance.now();
+        updateHud();
+      }
+      function disposeWeapon() {
+        const before = { meshes: weapon.debug.drawMeshes, cameraChildren: camera.children.length };
+        weapon.dispose();
+        let afterMeshes = 0;
+        camera.traverse((o) => {
+          if (o.isMesh || o.isInstancedMesh) afterMeshes++;
+        });
+        const lights = camera.children.filter((c) => c.isLight).map((c) => c.name || c.type);
+        return {
+          before,
+          after: { meshes: afterMeshes, cameraChildren: camera.children.length, lights },
+        };
+      }
+      function applyPreset() {
+        const st = params.get('state');
+        if (!st) return;
+        sim.paused = true;
+        if (st === 'fire') {
+          setState(params.get('aim') === '1' ? 'ads' : 'idle');
+          advance(parseFloat(params.get('pre') || '1.0'));
+          doFire();
+          advance(parseFloat(params.get('t') || '0.022'));
+          return;
+        }
+        setState(st);
+        if (st === 'inspect') {
+          setInspect(parseFloat(params.get('yaw') || '1.06'), parseFloat(params.get('pitch') || '-0.06'), parseFloat(params.get('zoom') || '1.5'));
+        }
+        advance(parseFloat(params.get('t') || (st === 'reload' ? '0.7' : '1.3')));
+      }
+
+      window.__lab = {
+        ready: false,
+        weapon,
+        camera,
+        scene,
+        renderer,
+        sim,
+        pause,
+        resume,
+        setState,
+        setBackdrop,
+        setHud,
+        setReticle,
+        setBloom,
+        setInspect,
+        fire: doFire,
+        reload(duration = 1.8) {
+          setState('reload', { duration });
+        },
+        advance,
+        render: renderFrame,
+        stats,
+        dispose: disposeWeapon,
+        setLook(dx, dy) {
+          sim.lab.lookDX = dx;
+          sim.lab.lookDY = dy;
+          advance(1 / 60);
+        },
+        setMoving(v) {
+          sim.lab.moving = clamp(v, 0, 1);
+          setState('idle');
+          sim.lab.moving = clamp(v, 0, 1);
+          sim.lab.aiming = false;
+          sim.lab.sprinting = false;
+          advance(1 / 60);
+        },
+        setGrounded(v) {
+          sim.lab.grounded = !!v;
+          advance(1 / 60);
+        },
+      };
+
+      // ─────────────────────────────────────────────────────────────────────
+      //  Boot
+      // ─────────────────────────────────────────────────────────────────────
+      document.body.classList.toggle('clean', !sim.hud);
+      document.body.classList.toggle('show-reticle', sim.reticle);
+      resize();
+      setBackdrop(sim.backdrop);
+      setState('idle');
+      sim.paused = true;
+      advance(0.65);
+      applyPreset();
+      sim.paused = params.get('paused') === '1' || params.has('state');
+      updateHud();
+      if (!sim.paused) {
+        lastNow = performance.now();
+        rafId = requestAnimationFrame(frame);
+      }
+      $('boot').classList.add('done');
+      if (params.get('hud') === '0' || params.has('state')) $('boot').style.display = 'none';
+      else setTimeout(() => { const b = $('boot'); if (b) b.style.display = 'none'; }, 800);
+      window.__lab.ready = true;
+    </script>
+  </body>
+</html>

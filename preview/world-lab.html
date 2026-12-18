@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>KOMA — World Lab · 异界：逆位记忆</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 32 32%22%3E%3Ccircle cx=%2216%22 cy=%2216%22 r=%2210%22 fill=%22%2304080b%22 stroke=%22%23ff8a3c%22 stroke-width=%222%22/%3E%3C/svg%3E" />
+  <style>
+    :root { color-scheme: dark; }
+    html, body { margin: 0; width: 100%; height: 100%; overflow: hidden; background: #03080b; }
+    #lab-canvas { position: fixed; inset: 0; width: 100%; height: 100%; display: block; }
+    #lab-ui {
+      position: fixed; left: 22px; top: 20px; z-index: 5; pointer-events: none;
+      font: 500 11px/1.5 "JetBrains Mono", "SF Mono", ui-monospace, monospace;
+      letter-spacing: .14em; color: rgba(236, 225, 203, .78); text-transform: uppercase;
+      text-shadow: 0 1px 12px rgba(0,0,0,.9); transition: opacity .3s;
+    }
+    #lab-ui b { display: block; font: 600 15px/1.3 "Unbounded", "Avenir Next", sans-serif; letter-spacing: .18em; color: #f0e6d2; }
+    #lab-ui span { color: #ff9a52; }
+    #lab-help {
+      position: fixed; left: 22px; bottom: 18px; z-index: 5; pointer-events: none;
+      font: 500 10px/1.7 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .12em;
+      color: rgba(232, 222, 202, .55); text-transform: uppercase; text-shadow: 0 1px 10px #000;
+      transition: opacity .3s;
+    }
+    #lab-help kbd { color: #f0dfbf; border: 1px solid rgba(240, 223, 191, .28); border-radius: 3px; padding: 0 4px; }
+    #lab-stats {
+      position: fixed; right: 18px; bottom: 16px; z-index: 5; pointer-events: none;
+      font: 500 10px/1.6 "JetBrains Mono", ui-monospace, monospace; letter-spacing: .08em;
+      color: rgba(200, 240, 236, .72); text-align: right; text-shadow: 0 1px 8px #000;
+      white-space: pre; display: none;
+    }
+    #lab-stats.on { display: block; }
+    body.noui #lab-ui, body.noui #lab-help { opacity: 0; }
+    body.boot #lab-canvas { opacity: 0; } #lab-canvas { transition: opacity 1.2s ease; }
+    #lab-veil { position: fixed; inset: 0; background: #03080b; z-index: 9; pointer-events: none; transition: opacity 1.2s ease 0.1s; }
+    #lab-veil.off { opacity: 0; }
+  </style>
+</head>
+<body class="boot">
+  <canvas id="lab-canvas"></canvas>
+  <div id="lab-ui">
+    <b>KOMA <span>//</span> WORLD LAB</b>
+    <div id="lab-view">—</div>
+  </div>
+  <div id="lab-help">
+    <kbd>1</kbd><kbd>2</kbd><kbd>3</kbd> anchor state · <kbd>B</kbd> boss · <kbd>V</kbd> victory · <kbd>R</kbd> reset · <kbd>H</kbd> ui · <kbd>P</kbd> pause
+  </div>
+  <div id="lab-stats"></div>
+  <div id="lab-veil"></div>
+
+  <script type="module">
+    import * as THREE from 'three';
+    import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+    import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+    import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+    import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+    import { createWorld } from '/src/world.js';
+
+    const params = new URLSearchParams(location.search);
+    const canvas = document.getElementById('lab-canvas');
+    const statsEl = document.getElementById('lab-stats');
+    const lab = { view: 'title' };
+
+    // ── Renderer (mirrors the lead's planned pipeline: ACES + shadows + bloom) ──
+    const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance', stencil: false, preserveDrawingBuffer: params.get('pdb') !== '0' });
+    const DPR = Math.min(window.devicePixelRatio || 1, Number(params.get('dpr') || 1));
+    renderer.setPixelRatio(DPR);
+    renderer.setSize(window.innerWidth, window.innerHeight, false);
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = Number(params.get('exp') || 0.82);
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = THREE.PCFShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.info.autoReset = false;
+
+    const scene = new THREE.Scene();
+    const camera = new THREE.PerspectiveCamera(60, window.innerWidth / window.innerHeight, 0.08, 420);
+    camera.position.set(5, 4.2, 31);
+
+    // ── Camera views ──
+    const VIEWS = {
+      title:     { pos: [5.6, 4.15, 31.5],  look: [-1, 9.0, -22],     fov: 59 },
+      title46:   { pos: [5, 4.2, 31],      look: [-1, 8.0, -22],     fov: 46 },
+      titleWide: { pos: [9, 5.2, 34],      look: [-2, 10.5, -24],    fov: 52 },
+      spawn:     { pos: [0, 1.72, 26.5],   look: [0, 3.8, -24],      fov: 70 },
+      spawnLook: { pos: [0, 1.72, 26.5],   look: [0, 9.5, -24],      fov: 70 },
+      anchorA:   { pos: [-11.6, 1.72, 15.4], look: [-18.5, 3.15, 8.5], fov: 60 },
+      anchorB:   { pos: [12.4, 1.72, 10.4], look: [19.5, 3.15, 3.5],  fov: 60 },
+      anchorC:   { pos: [0, 1.72, -5.0],   look: [0, 3.3, -13.5],    fov: 60 },
+      anchorCfar:{ pos: [0, 1.72, 16.0],   look: [0, 3.4, -13.5],    fov: 66 },
+      bus:       { pos: [-3.0, 1.72, 8.0], look: [-10.5, 1.7, 2.5],  fov: 62 },
+      car:       { pos: [5.0, 1.72, -3.0], look: [10.5, 1.0, -8.5],  fov: 62 },
+      kiosk:     { pos: [-3.0, 1.72, -4.5], look: [-8.5, 1.5, -10.0], fov: 62 },
+      barricade: { pos: [4.6, 1.72, 17.5], look: [9.5, 1.1, 12.0],   fov: 62 },
+      east:      { pos: [-6, 2.2, 2],      look: [40, 14, -26],      fov: 72 },
+      west:      { pos: [6, 2.2, 2],       look: [-40, 14, -18],     fov: 72 },
+      south:     { pos: [0, 1.72, 8],      look: [0, 10, 44],        fov: 72 },
+      monolith:  { pos: [4.5, 2.0, -1.0],   look: [0, 23, -40],       fov: 66 },
+      orbit:     { pos: [28, 20, 34],      look: [0, 6, -14],        fov: 55 },
+      top:       { pos: [0, 60, 38],       look: [0, 0, -8],         fov: 55 },
+    };
+    function applyView(name) {
+      const v = VIEWS[name] || VIEWS.title;
+      camera.position.fromArray(v.pos);
+      camera.fov = v.fov;
+      camera.updateProjectionMatrix();
+      camera.lookAt(new THREE.Vector3().fromArray(v.look));
+      document.getElementById('lab-view').textContent = name.toUpperCase() + ' · ' + v.pos.join(', ');
+      lab.view = name;
+    }
+
+    // ── World ──
+    const world = createWorld({ scene, camera, renderer });
+    window.__world = world;
+
+    // ── Post (approximation of lead post: bloom + ACES; lead may differ) ──
+    const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(window.innerWidth * DPR, window.innerHeight * DPR, {
+      type: THREE.HalfFloatType, samples: Number(params.get('msaa') || 2),
+    }));
+    composer.setPixelRatio(DPR);
+    composer.setSize(window.innerWidth, window.innerHeight);
+    composer.addPass(new RenderPass(scene, camera));
+    const bloom = new UnrealBloomPass(new THREE.Vector2(window.innerWidth, window.innerHeight), 0.62, 0.72, 0.86);
+    composer.addPass(bloom);
+    composer.addPass(new OutputPass());
+
+    // ── State ──
+    const state = {
+      mode: params.get('mode') || 'title',
+      combat: Number(params.get('combat') || 0),
+      boss: params.get('boss') === '1',
+      paused: params.get('paused') === '1',
+    };
+    let victory = false;
+    function applyQuery() {
+      const raw = params.get('view') || 'title';
+      applyView(raw);
+      const anchorStr = params.get('a');
+      if (anchorStr) {
+        anchorStr.split(',').forEach((s, i) => {
+          if (i < 3 && ['dormant', 'active', 'synced'].includes(s)) world.setAnchorState(i, s);
+        });
+      }
+      const syncCount = Number(params.get('synced') || 0);
+      for (let i = 0; i < Math.min(3, syncCount); i++) world.setAnchorState(i, 'synced');
+      if (state.boss) world.setBossActive(true);
+      if (params.get('victory') === '1') { victory = true; world.setVictory(); }
+      if (params.get('ui') === '0') document.body.classList.add('noui');
+      if (params.get('stats') === '1') statsEl.classList.add('on');
+      if (params.get('freeze') === '1') { state.paused = true; }
+    }
+    applyQuery();
+    window.__lab = {
+      world, scene, camera, renderer, composer, bloom, lab, state, applyView,
+      setVictory: () => { victory = true; world.setVictory(); },
+      freeze: () => { freezePending = true; window.__FROZEN = false; },
+      resume: () => { if (frozen) { frozen = false; lastNow = performance.now(); window.__FROZEN = false; requestAnimationFrame(frame); } },
+      step: (n = 1) => { for (let i = 0; i < n; i++) { const dt = 1 / 60; elapsed += dt; try { world.update(dt, elapsed, state); } catch (e) { console.error(e); } composer.render(dt); } },
+    };
+
+    // ── Loop ──
+    let lastNow = performance.now();
+    let elapsed = Number(params.get('t0') || 0);
+    let frames = 0, fpsTimer = 0, fps = 0, statTimer = 0;
+    let firstFrame = true;
+    let frozen = false;
+    let freezePending = false;
+    function frame(now) {
+      const dt = Math.min(Math.max((now - lastNow) / 1000, 0), 0.05);
+      lastNow = now;
+      elapsed += dt;
+      renderer.info.reset();
+      // Gentle title drift: matches the slow cinematic move the lead will use.
+      if (state.mode === 'title' && !state.paused) {
+        const drift = Math.sin(elapsed * 0.11) * 0.9;
+        if (lab.view === 'title') {
+          camera.position.x = 5.6 + drift;
+          camera.position.y = 4.15 + Math.sin(elapsed * 0.16) * 0.22;
+          camera.lookAt(-1 + drift * 0.4, 9.0, -22);
+        }
+      }
+      try { world.update(dt, elapsed, state); } catch (e) { console.error('[world update]', e); }
+      composer.render(dt);
+
+      frames++; fpsTimer += dt; statTimer += dt;
+      if (fpsTimer >= 0.5) { fps = frames / fpsTimer; frames = 0; fpsTimer = 0; }
+      if (statTimer >= 0.4) {
+        statTimer = 0;
+        const info = renderer.info;
+        const mem = info.memory;
+        statsEl.textContent = `${fps.toFixed(0)} fps · ${info.render.calls} calls · ${(info.render.triangles / 1000).toFixed(0)}k tris\n${mem.geometries} geo · ${mem.textures} tex · ${(performance.now() - startT).toFixed(0)} ms`;
+        window.__stats = { fps, calls: info.render.calls, triangles: info.render.triangles, geometries: mem.geometries, textures: mem.textures };
+      }
+      if (firstFrame) {
+        firstFrame = false;
+        document.body.classList.remove('boot');
+        document.getElementById('lab-veil').classList.add('off');
+        requestAnimationFrame(() => { requestAnimationFrame(() => { window.__WORLD_READY = true; }); });
+      }
+      if (freezePending) { freezePending = false; frozen = true; window.__FROZEN = true; return; }
+      requestAnimationFrame(frame);
+    }
+    const startT = performance.now();
+
+    // Keys for manual state poking
+    const anchorStates = ['dormant', 'dormant', 'dormant'];
+    window.addEventListener('keydown', (e) => {
+      const k = e.key.toLowerCase();
+      if (k === '1' || k === '2' || k === '3') {
+        const i = Number(k) - 1;
+        anchorStates[i] = anchorStates[i] === 'dormant' ? 'active' : anchorStates[i] === 'active' ? 'synced' : 'dormant';
+        world.setAnchorState(i, anchorStates[i]);
+        world.pulseAnchor(i);
+      } else if (k === 'b') { state.boss = !state.boss; world.setBossActive(state.boss); }
+      else if (k === 'v') { victory = !victory; if (victory) world.setVictory(); }
+      else if (k === 'r') { for (let i = 0; i < 3; i++) { anchorStates[i] = 'dormant'; world.setAnchorState(i, 'dormant'); } state.boss = false; world.setBossActive(false); }
+      else if (k === 'h') { document.body.classList.toggle('noui'); }
+      else if (k === 'p') { state.paused = !state.paused; }
+    });
+
+    window.addEventListener('resize', () => {
+      const w = window.innerWidth, h = window.innerHeight;
+      camera.aspect = w / h; camera.updateProjectionMatrix();
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Number(params.get('dpr') || 1)));
+      renderer.setSize(w, h, false);
+      composer.setSize(w, h);
+      bloom.setSize(w, h);
+      world.resize?.(w, h);
+    });
+
+    window.addEventListener('error', (e) => console.error('[window error]', e.message, e.filename, e.lineno));
+    requestAnimationFrame((t) => { lastNow = t; frame(t); });
+
+    // Fonts for debugging canvas text
+    window.__fonts = {
+      songti: document.fonts.check('40px "Songti SC"'),
+      pingfang: document.fonts.check('40px "PingFang SC"'),
+      hiragino: document.fonts.check('40px "Hiragino Sans GB"'),
+      impact: document.fonts.check('40px "Impact"'),
+      arialBlack: document.fonts.check('40px "Arial Black"'),
+      avenir: document.fonts.check('40px "Avenir Next Condensed"'),
+    };
+  </script>
+</body>
+</html>

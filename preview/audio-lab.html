@@ -1,0 +1,440 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>KOMA · АУДИО-ЛАБОРАТОРИЯ — Audio Lab</title>
+<style>
+  :root {
+    --ink: #070b0b;
+    --ink2: #0b1212;
+    --panel: rgba(15, 23, 22, 0.82);
+    --line: rgba(231, 221, 199, 0.16);
+    --line2: rgba(231, 221, 199, 0.3);
+    --bone: #e9dfc8;
+    --bone-dim: #a9a08c;
+    --ember: #ff6b2c;
+    --ember-dim: #b44720;
+    --cyan: #7fe0d2;
+    --crimson: #e4483a;
+    --mono: "JetBrains Mono", "SFMono-Regular", ui-monospace, Menlo, monospace;
+    --serif: "Songti SC", "STSong", "Noto Serif SC", Georgia, serif;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 620px at 78% -10%, rgba(255, 107, 44, 0.14), transparent 62%),
+      radial-gradient(900px 700px at 4% 100%, rgba(50, 140, 132, 0.13), transparent 60%),
+      var(--ink);
+    color: var(--bone);
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.02em;
+    min-height: 100vh;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none; opacity: 0.35;
+    background-image: repeating-linear-gradient(0deg, rgba(255,255,255,0.025) 0 1px, transparent 1px 3px);
+    mix-blend-mode: overlay;
+  }
+  .wrap { max-width: 1440px; margin: 0 auto; padding: 28px 34px 60px; position: relative; }
+  header { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; padding-bottom: 18px; border-bottom: 1px solid var(--line2); }
+  .brand { display: flex; align-items: baseline; gap: 18px; flex-wrap: wrap; }
+  .brand h1 { font-family: var(--serif); font-weight: 600; font-size: 40px; line-height: 1; margin: 0; letter-spacing: 0.06em; }
+  .brand .ru { color: var(--ember); font-size: 11px; letter-spacing: 0.32em; text-transform: uppercase; }
+  .brand .en { color: var(--bone-dim); font-size: 11px; letter-spacing: 0.28em; text-transform: uppercase; }
+  .head-right { text-align: right; color: var(--bone-dim); font-size: 10px; line-height: 1.7; letter-spacing: 0.14em; text-transform: uppercase; }
+  .head-right b { color: var(--cyan); font-weight: 500; }
+  .gate-row { display: flex; align-items: center; gap: 16px; margin: 22px 0 6px; flex-wrap: wrap; }
+  .gate-btn {
+    appearance: none; border: 1px solid var(--ember); background: linear-gradient(180deg, rgba(255,107,44,.2), rgba(255,107,44,.06));
+    color: var(--bone); font-family: var(--mono); font-size: 12px; letter-spacing: 0.2em; text-transform: uppercase;
+    padding: 13px 22px; cursor: pointer; transition: background .2s, transform .1s;
+  }
+  .gate-btn:hover { background: rgba(255,107,44,.32); }
+  .gate-btn:active { transform: translateY(1px); }
+  .gate-btn.armed { border-color: var(--cyan); color: var(--cyan); background: rgba(127, 224, 210, 0.08); }
+  .gate-note { color: var(--bone-dim); font-size: 11px; line-height: 1.5; }
+  .gate-note b { color: var(--bone); font-weight: 500; }
+  .layout { display: grid; grid-template-columns: minmax(390px, 0.9fr) minmax(0, 1.25fr); gap: 26px; margin-top: 22px; }
+  @media (max-width: 1080px) { .layout { grid-template-columns: 1fr; } }
+  .panel { background: var(--panel); border: 1px solid var(--line); padding: 18px 18px 20px; position: relative; }
+  .panel::before { content: ""; position: absolute; left: -1px; top: -1px; width: 16px; height: 16px; border-left: 1px solid var(--ember); border-top: 1px solid var(--ember); }
+  .panel h2 { font-family: var(--serif); font-weight: 600; font-size: 18px; margin: 0 0 2px; letter-spacing: 0.08em; }
+  .panel .sub { color: var(--bone-dim); font-size: 10px; letter-spacing: 0.22em; text-transform: uppercase; margin-bottom: 14px; }
+  .panel .sub em { color: var(--ember); font-style: normal; }
+  .meter-row { display: grid; grid-template-columns: 66px 1fr 108px; align-items: center; gap: 10px; margin: 7px 0; }
+  .meter-row .lbl { color: var(--bone-dim); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .meter { position: relative; height: 12px; background: rgba(255,255,255,0.05); overflow: hidden; border: 1px solid var(--line); }
+  .meter .fill { position: absolute; left: 0; top: 0; bottom: 0; width: 0%; background: linear-gradient(90deg, var(--cyan), #d9c768 70%, var(--ember)); transition: width .07s linear; }
+  .meter .peak { position: absolute; top: 0; bottom: 0; width: 2px; background: #fff; left: 0%; opacity: .85; }
+  .meter-row .num { text-align: right; color: var(--bone-dim); font-size: 10px; font-variant-numeric: tabular-nums; }
+  .state-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 4px; }
+  .sbtn, .sfxbtn {
+    appearance: none; background: rgba(233, 223, 200, 0.035); color: var(--bone); border: 1px solid var(--line);
+    font-family: var(--mono); cursor: pointer; transition: background .15s, border-color .15s, color .15s; text-align: left;
+  }
+  .sbtn { padding: 10px 9px 9px; position: relative; }
+  .sbtn:hover, .sfxbtn:hover { background: rgba(255, 107, 44, 0.11); border-color: var(--ember-dim); }
+  .sbtn:focus-visible, .sfxbtn:focus-visible, input:focus-visible { outline: 1px solid var(--cyan); outline-offset: 2px; }
+  .sbtn .name { display: block; font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; }
+  .sbtn .zh { display: block; color: var(--bone-dim); font-size: 10px; margin-top: 3px; }
+  .sbtn .dot { position: absolute; right: 8px; top: 9px; width: 6px; height: 6px; border-radius: 50%; background: rgba(255,255,255,0.16); }
+  .sbtn.ready .dot { background: var(--cyan); box-shadow: 0 0 6px rgba(127, 224, 210, 0.7); }
+  .sbtn.rendering .dot { background: var(--ember); animation: blink 0.7s infinite; }
+  .sbtn.active { border-color: var(--ember); background: rgba(255, 107, 44, 0.18); color: #fff3df; }
+  .sbtn.active .dot { background: var(--ember); }
+  @keyframes blink { 50% { opacity: 0.2; } }
+  .ctl-row { display: grid; grid-template-columns: 92px 1fr 52px; align-items: center; gap: 10px; margin: 10px 0; }
+  .ctl-row label { color: var(--bone-dim); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; }
+  .ctl-row output { text-align: right; color: var(--cyan); font-size: 11px; font-variant-numeric: tabular-nums; }
+  input[type=range] { -webkit-appearance: none; appearance: none; width: 100%; height: 2px; background: var(--line2); outline: none; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; appearance: none; width: 12px; height: 12px; background: var(--ember); border: 0; cursor: pointer; }
+  input[type=range]::-moz-range-thumb { width: 12px; height: 12px; background: var(--ember); border: 0; cursor: pointer; border-radius: 0; }
+  .toggles { display: flex; flex-wrap: wrap; gap: 14px; margin: 12px 0 2px; }
+  .toggles label { display: inline-flex; gap: 6px; align-items: center; color: var(--bone-dim); font-size: 10px; letter-spacing: 0.08em; cursor: pointer; }
+  .toggles input { accent-color: var(--ember); }
+  .mini-row { display: flex; gap: 8px; margin-top: 14px; flex-wrap: wrap; }
+  .mini-btn { appearance: none; background: transparent; color: var(--bone-dim); border: 1px solid var(--line); padding: 7px 10px; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; cursor: pointer; text-transform: uppercase; }
+  .mini-btn:hover { color: var(--bone); border-color: var(--line2); }
+  .sfx-groups { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 18px; }
+  .sfx-group h3 { font-size: 10px; font-weight: 500; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ember); margin: 0 0 7px; padding-bottom: 5px; border-bottom: 1px solid var(--line); }
+  .sfx-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+  .sfxbtn { padding: 8px 9px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .sfxbtn .nm { letter-spacing: 0.03em; }
+  .sfxbtn .tag { color: var(--bone-dim); font-size: 9px; opacity: 0.7; }
+  .sfxbtn.hit { background: rgba(255, 107, 44, 0.24); border-color: var(--ember); }
+  .sfxbtn:active { background: var(--ember); color: #0a0c0c; }
+  .statusline { display: flex; flex-wrap: wrap; gap: 8px 20px; margin-top: 14px; padding-top: 12px; border-top: 1px solid var(--line); color: var(--bone-dim); font-size: 10px; letter-spacing: 0.08em; }
+  .statusline b { color: var(--bone); font-weight: 500; }
+  .statusline b.ok { color: var(--cyan); }
+  .statusline b.warn { color: var(--ember); }
+  .last { color: var(--bone-dim); font-size: 10px; margin-top: 8px; min-height: 15px; }
+  .last b { color: var(--cyan); font-weight: 500; }
+  details { margin-top: 16px; border-top: 1px solid var(--line); padding-top: 10px; }
+  summary { cursor: pointer; color: var(--bone-dim); font-size: 10px; letter-spacing: 0.2em; text-transform: uppercase; }
+  pre { background: rgba(0,0,0,0.45); border: 1px solid var(--line); padding: 12px; font-size: 10px; line-height: 1.55; color: #bfd8cf; overflow: auto; max-height: 340px; margin: 10px 0 0; }
+  footer { margin-top: 26px; color: rgba(169, 160, 140, 0.55); font-size: 10px; letter-spacing: 0.18em; text-transform: uppercase; display: flex; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .keys { color: var(--bone-dim); font-size: 10px; line-height: 1.7; margin-top: 8px; }
+  kbd { font-family: var(--mono); border: 1px solid var(--line); padding: 1px 5px; font-size: 9px; color: var(--bone); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand">
+      <h1>异界 · 听觉实验室</h1>
+      <div>
+        <div class="ru">КОМА — АУДИО-ЛАБОРАТОРИЯ</div>
+        <div class="en">PROCEDURAL SCORE + SFX · WEB AUDIO ONLY · NO FILES</div>
+      </div>
+    </div>
+    <div class="head-right">
+      <div>CHAPTER I · <b>INVERTED CITY</b></div>
+      <div>SCORE: D MINOR → D PHRYGIAN → D MAJOR</div>
+    </div>
+  </header>
+
+  <div class="gate-row">
+    <button class="gate-btn" id="initBtn">◉ ИНИЦИАЛИЗИРОВАТЬ ЗВУК — INIT AUDIO</button>
+    <div class="gate-note" id="gateNote">Audio is suspended until <b>init()</b> is called from a gesture. Click to build the graph and render the score cues (offline buffers, ~10–25 s in background). A live boot pad plays meanwhile.</div>
+  </div>
+
+  <div class="layout">
+    <div>
+      <section class="panel">
+        <h2>声场 · The Mix</h2>
+        <div class="sub">REALTIME ANALYSER · <em>RMS / PEAK</em></div>
+        <div class="meter-row"><span class="lbl">Master</span><div class="meter"><div class="fill" id="mMaster"></div><div class="peak" id="pMaster"></div></div><span class="num" id="nMaster">0.000 / 0.00</span></div>
+        <div class="meter-row"><span class="lbl">Music</span><div class="meter"><div class="fill" id="mMusic"></div><div class="peak" id="pMusic"></div></div><span class="num" id="nMusic">0.000 / 0.00</span></div>
+        <div class="meter-row"><span class="lbl">SFX</span><div class="meter"><div class="fill" id="mSfx"></div><div class="peak" id="pSfx"></div></div><span class="num" id="nSfx">0.000 / 0.00</span></div>
+        <div class="statusline" id="statusline"></div>
+      </section>
+
+      <section class="panel" style="margin-top: 20px;">
+        <h2>配乐 · Adaptive Score</h2>
+        <div class="sub">PRERENDERED STEMS · <em>CROSSFADED</em> · INTENSITY RE-MIXES COMBAT / BOSS LAYERS</div>
+        <div class="state-grid" id="stateGrid"></div>
+        <div class="ctl-row" style="margin-top: 16px;">
+          <label for="intensity">Intensity</label>
+          <input id="intensity" type="range" min="0" max="1" step="0.01" value="0.35" />
+          <output id="intensityOut">0.35</output>
+        </div>
+        <div class="ctl-row">
+          <label for="volume">Volume</label>
+          <input id="volume" type="range" min="0" max="1" step="0.01" value="0.8" />
+          <output id="volumeOut">0.80</output>
+        </div>
+        <div class="toggles">
+          <label><input type="checkbox" id="pausedChk" /> setPaused(true) — muffle</label>
+          <label><input type="checkbox" id="burstChk" /> music loop / state auto-cycle</label>
+        </div>
+        <div class="mini-row">
+          <button class="mini-btn" id="dumpBtn">Copy getState()</button>
+          <button class="mini-btn" id="disposeBtn">dispose()</button>
+          <button class="mini-btn" id="reinitBtn">re-init()</button>
+        </div>
+        <div class="keys">tip: <kbd>1</kbd>–<kbd>8</kbd> switch state · <kbd>Space</kbd> toggle setPaused · <kbd>R</kbd> rapid-fire rifle burst</div>
+      </section>
+
+      <section class="panel" style="margin-top: 20px;">
+        <h2>单次音效 · SFX</h2>
+        <div class="sub">42 NAMES (39 + 3 EXTRAS) · RATE-LIMITED · RANDOM PITCH / TIMBRE · <em>CLICK TO FIRE</em></div>
+        <div class="toggles">
+          <label><input type="checkbox" id="optSprint" /> footstep: sprint</label>
+          <label><input type="checkbox" id="optHeavy" /> heavy (kill / land / hurt / death)</label>
+          <label><input type="checkbox" id="optHead" /> headshot kill</label>
+        </div>
+        <div class="sfx-groups" id="sfxGroups" style="margin-top: 14px;"></div>
+        <div class="last" id="lastSfx">—</div>
+      </section>
+    </div>
+
+    <div>
+      <section class="panel" style="height: 100%;">
+        <h2>引擎状态 · Engine Telemetry</h2>
+        <div class="sub">QA / DEBUG · <em>getState()</em> · CUE RENDER QUEUE</div>
+        <div id="cueList" class="keys" style="margin-top: 0; line-height: 1.9;"></div>
+        <details open>
+          <summary>getState() JSON</summary>
+          <pre id="stateJson">—</pre>
+        </details>
+        <details>
+          <summary>Sound design notes</summary>
+          <div class="keys" style="line-height: 1.85;">
+            <b style="color: var(--bone); font-weight: 500;">Score:</b> title · intro (impact @7.65 s) · explore · combat (base/mid/high) · boss (base/mid/high) · victory · death · paused.<br />
+            <b style="color: var(--bone); font-weight: 500;">Leitmotif:</b> A–C–B♭–A–F–G–E–D (bell/piano on title, glass fragments on explore, strings+brass in combat, low brass/organ for the Eraser, D-major transformation on victory).<br />
+            <b style="color: var(--bone); font-weight: 500;">Mix:</b> music ≈ −22…−17 dBFS RMS; SFX peaks 0.2–0.8; glue compressor → limiter → volume → destination.<br />
+            <b style="color: var(--bone); font-weight: 500;">Loops:</b> rendered loop+tail, reverb/delay tail folded into the head for sample-continuous seams.<br />
+            <b style="color: var(--bone); font-weight: 500;">Rate limits:</b> per-name minimum gap + 26/40 voice caps. Node cleanup is timer-scheduled and exposed in getState().
+          </div>
+        </details>
+      </section>
+    </div>
+  </div>
+
+  <footer>
+    <span>KOMA — INVERTED MEMORY · AUDIO LAB</span>
+    <span>NO EXTERNAL ASSETS · 100% PROCEDURAL WEB AUDIO</span>
+  </footer>
+</div>
+
+<script type="module">
+  import * as AudioModule from '/src/audio.js';
+  import { createAudioEngine, SFX_NAMES, MUSIC_STATES } from '/src/audio.js';
+  window.KOMA_AUDIO = AudioModule;
+
+  const $ = (id) => document.getElementById(id);
+  const STATE_LABELS = {
+    title: ['Title', 'ПРОБУЖДЕНИЕ · 苏醒'],
+    intro: ['Intro', 'ПЕРЕДАЧА · 传输'],
+    explore: ['Explore', 'ОБРАТНЫЙ ГОРОД · 逆位之城'],
+    combat: ['Combat', 'ОЧИЩЕНИЕ · 清剿'],
+    boss: ['Boss', 'ЗАБЫТЬ · 遗忘之核'],
+    victory: ['Victory', 'ПРОЩЕНИЕ · 释放'],
+    death: ['Death', 'ТИШИНА · 寂静'],
+    paused: ['Paused', 'ПАУЗА · 悬停'],
+  };
+  const SFX_GROUPS = [
+    ['Interface', ['uiHover', 'uiClick', 'uiBack', 'uiOpen', 'pickup', 'abilityReady', 'alarm', 'introRise']],
+    ['Weapon / Body', ['rifleFire', 'rifleTail', 'dryFire', 'reloadStart', 'reloadEnd', 'aimIn', 'aimOut', 'footstep', 'jump', 'land']],
+    ['Combat Feedback', ['hit', 'headshot', 'kill', 'playerHurt', 'playerDeath', 'ability', 'waveStart']],
+    ['Anchors / World', ['anchorStart', 'anchorSynced', 'waveClear', 'portalOpen', 'victory']],
+    ['Enemies', ['enemyGrowl', 'enemySwing', 'enemyHit', 'enemyDeath', 'wardenCast', 'wardenOrbHit']],
+    ['Boss', ['bossRoar', 'bossHit', 'bossPhase', 'bossDeath']],
+  ];
+
+  let engine = createAudioEngine();
+  let started = false;
+  let currentState = 'title';
+  let lastSfx = null;
+  let autoCycle = null;
+
+  // ---- state buttons ----
+  const stateGrid = $('stateGrid');
+  for (const st of MUSIC_STATES) {
+    const b = document.createElement('button');
+    b.className = 'sbtn'; b.dataset.state = st;
+    b.innerHTML = `<span class="dot"></span><span class="name">${STATE_LABELS[st][0]}</span><span class="zh">${STATE_LABELS[st][1]}</span>`;
+    b.addEventListener('click', () => { goState(st); });
+    stateGrid.appendChild(b);
+  }
+
+  // ---- sfx buttons ----
+  const sfxGroups = $('sfxGroups');
+  for (const [title, names] of SFX_GROUPS) {
+    const wrap = document.createElement('div');
+    wrap.className = 'sfx-group';
+    wrap.innerHTML = `<h3>${title}</h3>`;
+    const grid = document.createElement('div');
+    grid.className = 'sfx-grid';
+    for (const name of names) {
+      const b = document.createElement('button');
+      b.className = 'sfxbtn'; b.dataset.sfx = name;
+      b.innerHTML = `<span class="nm">${name}</span><span class="tag">▸</span>`;
+      b.addEventListener('click', () => fireSfx(name, b));
+      grid.appendChild(b);
+    }
+    wrap.appendChild(grid);
+    sfxGroups.appendChild(wrap);
+  }
+
+  function fireSfx(name, btn) {
+    ensureInit();
+    const opts = {};
+    if (name === 'footstep' && $('optSprint').checked) opts.sprint = true;
+    if ($('optHeavy').checked && ['kill', 'land', 'playerHurt', 'enemyDeath'].includes(name)) opts.heavy = true;
+    if ($('optHead').checked && name === 'kill') opts.headshot = true;
+    const ok = engine.sfx(name, opts);
+    lastSfx = { name, ok, t: performance.now() };
+    $('lastSfx').innerHTML = `last: <b>${name}</b> · ${ok ? 'played' : 'rate-limited / dropped'}` + (opts.sprint || opts.heavy || opts.headshot ? ` · ${JSON.stringify(opts)}` : '');
+    if (btn) { btn.classList.add('hit'); setTimeout(() => btn.classList.remove('hit'), 160); }
+  }
+
+  function ensureInit() {
+    if (started) return;
+    started = true;
+    try {
+      const ok = engine.init();
+      engine.setVolume(parseFloat($('volume').value));
+      engine.setIntensity(parseFloat($('intensity').value));
+      engine.setMusic(currentState);
+      $('initBtn').classList.add('armed');
+      $('initBtn').textContent = '◉ AUDIO RUNNING — 音频已启动';
+      $('gateNote').innerHTML = 'Audio graph live. Offline cue buffers are rendering in the background (see telemetry). <b>setMusic()</b> will start a cue the moment it is ready.';
+      if (ok === false) $('gateNote').textContent = 'AudioContext unavailable in this browser.';
+    } catch (err) {
+      $('gateNote').textContent = 'init failed: ' + (err && err.message ? err.message : err);
+    }
+  }
+
+  function goState(st) {
+    ensureInit();
+    currentState = st;
+    engine.setMusic(st);
+    if (st !== 'paused') engine.setPaused(false), ($('pausedChk').checked = false);
+    document.querySelectorAll('.sbtn').forEach((b) => b.classList.toggle('active', b.dataset.state === st));
+    $('lastSfx').innerHTML = `setMusic(<b>${st}</b>)`;
+  }
+
+  $('initBtn').addEventListener('click', () => { ensureInit(); });
+  $('intensity').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    $('intensityOut').textContent = v.toFixed(2);
+    engine.setIntensity(v);
+  });
+  $('volume').addEventListener('input', (e) => {
+    const v = parseFloat(e.target.value);
+    $('volumeOut').textContent = v.toFixed(2);
+    engine.setVolume(v);
+  });
+  $('pausedChk').addEventListener('change', (e) => {
+    ensureInit();
+    engine.setPaused(e.target.checked);
+    $('lastSfx').innerHTML = `setPaused(<b>${e.target.checked}</b>) — music low-passed & damped`;
+  });
+  $('burstChk').addEventListener('change', (e) => {
+    ensureInit();
+    if (autoCycle) { clearInterval(autoCycle); autoCycle = null; }
+    if (e.target.checked) {
+      const seq = ['title', 'intro', 'explore', 'combat', 'boss', 'victory', 'death', 'paused'];
+      let i = 0;
+      autoCycle = setInterval(() => { i = (i + 1) % seq.length; goState(seq[i]); }, 4200);
+    }
+  });
+  $('dumpBtn').addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(JSON.stringify(engine.getState(), null, 2)); $('lastSfx').textContent = 'copied getState() to clipboard'; } catch (_) { $('lastSfx').textContent = 'clipboard unavailable (see JSON panel)'; }
+  });
+  $('disposeBtn').addEventListener('click', () => {
+    engine.dispose();
+    started = false;
+    $('initBtn').classList.remove('armed');
+    $('initBtn').textContent = '◉ ИНИЦИАЛИЗИРОВАТЬ ЗВУК — INIT AUDIO';
+    $('gateNote').innerHTML = 'Disposed. All cue buffers / nodes released; methods are now safe no-ops. Click init to rebuild.';
+    $('lastSfx').innerHTML = '<b>dispose()</b> called — safe no-op state';
+  });
+  $('reinitBtn').addEventListener('click', () => {
+    if (!started) { ensureInit(); return; }
+    engine.dispose(); started = false; ensureInit();
+    $('lastSfx').textContent = 're-init complete';
+  });
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && /input|textarea/i.test(e.target.tagName)) return;
+    if (e.key >= '1' && e.key <= '8') goState(MUSIC_STATES[parseInt(e.key, 10) - 1]);
+    else if (e.code === 'Space') { e.preventDefault(); $('pausedChk').checked = !$('pausedChk').checked; $('pausedChk').dispatchEvent(new Event('change')); }
+    else if (e.key === 'r' || e.key === 'R') {
+      ensureInit();
+      for (let i = 0; i < 20; i++) setTimeout(() => { engine.sfx('rifleFire'); if (i % 2 === 0) engine.sfx('rifleTail'); }, i * 45);
+    }
+  });
+
+  // ---- meters / telemetry ----
+  const fmt = (n) => Number(n).toFixed(3);
+  let meterTick = 0;
+  function paintMeters(st) {
+    for (const [k, cap] of [['master', 1], ['music', 0.35], ['sfx', 0.7]]) {
+      const lv = st.levels[k];
+      const fill = $('m' + k[0].toUpperCase() + k.slice(1));
+      const peak = $('p' + k[0].toUpperCase() + k.slice(1));
+      const num = $('n' + k[0].toUpperCase() + k.slice(1));
+      const rmsPct = Math.min(100, (lv.rms / cap) * 100);
+      const peakPct = Math.min(100, (lv.peak / cap) * 100);
+      fill.style.width = rmsPct.toFixed(1) + '%';
+      peak.style.left = Math.max(0, peakPct - 0.4).toFixed(1) + '%';
+      num.textContent = fmt(lv.rms) + ' / ' + lv.peak.toFixed(2);
+    }
+  }
+  function paintStatus(st) {
+    const cs = st.cueStatus || {};
+    const ready = MUSIC_STATES.filter((c) => cs[c] === 'ready');
+    const rendering = MUSIC_STATES.filter((c) => cs[c] === 'rendering');
+    const errs = (st.errors || []).length;
+    $('statusline').innerHTML =
+      `<span>ctx <b class="${st.contextState === 'running' ? 'ok' : 'warn'}">${st.contextState}</b></span>` +
+      `<span>playing <b>${st.playingCue || '—'}</b> → target <b>${st.music}</b></span>` +
+      `<span>cues <b class="ok">${ready.length}/${MUSIC_STATES.length}</b>${rendering.length ? ` · rendering <b class="warn">${rendering.join(', ')}</b>` : ''}</span>` +
+      `<span>sfx voices <b>${st.activeSfxVoices}</b> · played <b>${st.sfxPlayed}</b> · dropped <b>${st.sfxDropped}</b></span>` +
+      `<span>handles <b>${st.handles}</b>${st.bootBed ? ' · boot bed <b class="ok">live</b>' : ''}</span>` +
+      `<span>errors <b class="${errs ? 'warn' : 'ok'}">${errs}</b></span>`;
+    // cue chips
+    document.querySelectorAll('.sbtn').forEach((b) => {
+      const s = cs[b.dataset.state];
+      b.classList.toggle('ready', s === 'ready');
+      b.classList.toggle('rendering', s === 'rendering');
+      b.classList.toggle('active', b.dataset.state === st.music);
+    });
+    // cue list
+    const list = MUSIC_STATES.map((c) => {
+      const s = cs[c] || 'queued';
+      const info = st.cues && st.cues[c] ? ' · ' + st.cues[c].map((x) => `${x.stem} ${x.rms} rms / ${x.peak} pk / ${x.renderMs}ms`).join(' | ') : '';
+      const col = s === 'ready' ? 'var(--cyan)' : s === 'error' ? 'var(--crimson)' : s === 'rendering' ? 'var(--ember)' : 'var(--bone-dim)';
+      return `<div><span style="display:inline-block;min-width:86px;color:${col}">${c}</span><span style="color:var(--bone-dim)">${s}${info}</span></div>`;
+    }).join('');
+    $('cueList').innerHTML = list + `<div style="margin-top:8px;color:var(--bone-dim)">render total <b style="color:var(--bone)">${st.renderMsTotal || 0} ms</b> · sr ${st.sampleRate || 0} → render ${st.renderSampleRate} Hz · queue [${(st.renderQueue || []).join(', ')}]</div>`;
+  }
+  function tick() {
+    const st = engine.getState();
+    paintMeters(st);
+    paintStatus(st);
+    if (++meterTick % 6 === 0) {
+      const slim = { ...st };
+      $('stateJson').textContent = JSON.stringify(slim, null, 2);
+    }
+    requestAnimationFrame(tick);
+  }
+  document.querySelector('.sbtn[data-state="title"]').classList.add('active');
+  requestAnimationFrame(tick);
+
+  // expose for Playwright QA
+  window.__lab = {
+    get engine() { return engine; },
+    getState: () => engine.getState(),
+    goState, fireSfx, ensureInit,
+    isStarted: () => started,
+    resetEngine: () => { try { engine.dispose(); } catch (_) {} engine = createAudioEngine(); started = false; currentState = 'title'; },
+  };
+</script>
+</body>
+</html>

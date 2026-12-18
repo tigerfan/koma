@@ -1,0 +1,791 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>清除者档案 · CLEANSER ARCHIVE — KOMA</title>
+<link rel="icon" href="data:," />
+<style>
+  :root {
+    --ink: #05080a;
+    --cream: #efe4cd;
+    --cream-dim: #b7aa90;
+    --ember: #ff7a3c;
+    --ember-hot: #ffc27a;
+    --teal: #7ad4e2;
+    --hair: rgba(239, 228, 205, .18);
+    --serif: "Songti SC", "STSong", "Noto Serif SC", "SimSun", serif;
+    --sans: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+    --mono: "JetBrains Mono", "SFMono-Regular", Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; height: 100%; background: #030608; color: var(--cream); overflow: hidden; font-family: var(--sans); }
+  #lab-canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+  #vignette { position: fixed; inset: 0; pointer-events: none; z-index: 2;
+    background: radial-gradient(ellipse at 50% 46%, rgba(0,0,0,0) 46%, rgba(0,0,0,.3) 78%, rgba(2,3,4,.72) 100%);
+  }
+  #grain { position: fixed; inset: -40px; pointer-events: none; z-index: 3; opacity: .055; mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+    animation: grain 0.6s steps(2) infinite;
+  }
+  @keyframes grain { 0% { transform: translate(0,0); } 50% { transform: translate(-14px,9px); } 100% { transform: translate(8px,-12px); } }
+
+  #hud { position: fixed; inset: 0; z-index: 10; pointer-events: none; display: flex; flex-direction: column; justify-content: space-between;
+    padding: 34px 42px 28px; transition: opacity .4s ease; }
+  body.no-ui #hud, body.no-ui #toolbar { opacity: 0; pointer-events: none; visibility: hidden; }
+  body.min-ui #toolbar { opacity: 0; pointer-events: none; visibility: hidden; }
+  body.min-ui #hud { padding-bottom: 34px; }
+
+  .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 24px; }
+  .brand .kicker { font-family: var(--mono); font-size: 10.5px; letter-spacing: .34em; color: var(--ember); text-transform: uppercase; display: flex; align-items: center; gap: 12px; }
+  .brand .kicker::before { content: ""; width: 26px; height: 1px; background: var(--ember); display: inline-block; }
+  .brand h1 { margin: 10px 0 6px; font-family: var(--serif); font-weight: 700; font-size: 34px; letter-spacing: .14em; line-height: 1; text-shadow: 0 2px 26px rgba(0,0,0,.85); }
+  .brand h1 span { font-family: var(--mono); font-size: 11px; font-weight: 400; letter-spacing: .36em; color: var(--cream-dim); margin-left: 14px; vertical-align: middle; }
+  .brand .sub { font-size: 11.5px; letter-spacing: .22em; color: var(--cream-dim); }
+  .meta { text-align: right; font-family: var(--mono); font-size: 10px; letter-spacing: .22em; color: var(--cream-dim); line-height: 2; text-shadow: 0 1px 10px rgba(0,0,0,.9); }
+  .meta .live { color: var(--teal); display: inline-flex; align-items: center; gap: 7px; }
+  .meta .live i { width: 5px; height: 5px; border-radius: 50%; background: var(--teal); box-shadow: 0 0 10px var(--teal); display: inline-block; animation: pulse 2.4s ease-in-out infinite; }
+  @keyframes pulse { 0%,100% { opacity: .35; } 50% { opacity: 1; } }
+
+  .bottom { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; }
+
+  .dossier { width: 348px; padding: 18px 20px 17px; position: relative;
+    background: linear-gradient(160deg, rgba(7,11,14,.72), rgba(5,8,10,.5)); border: 1px solid var(--hair); border-left: 2px solid var(--ember);
+    backdrop-filter: blur(9px); -webkit-backdrop-filter: blur(9px);
+  }
+  .dossier::after { content: ""; position: absolute; right: 10px; top: 10px; width: 8px; height: 8px; border-right: 1px solid var(--ember); border-top: 1px solid var(--ember); opacity: .7; }
+  .dossier .idx { font-family: var(--mono); font-size: 10px; letter-spacing: .28em; color: var(--ember); display: flex; justify-content: space-between; }
+  .dossier .idx span:last-child { color: var(--cream-dim); }
+  .dossier .name-cn { font-family: var(--serif); font-size: 34px; font-weight: 700; letter-spacing: .16em; margin: 8px 0 2px; line-height: 1.1; }
+  .dossier .name-en { font-family: var(--mono); font-size: 11px; letter-spacing: .34em; color: var(--ember-hot); text-transform: uppercase; }
+  .dossier .epithet { font-size: 12px; color: var(--cream-dim); margin: 12px 0 13px; letter-spacing: .06em; line-height: 1.7; }
+  .dossier .stats { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; border-top: 1px solid var(--hair); padding-top: 12px; }
+  .dossier .stat b { display: block; font-family: var(--mono); font-size: 9px; font-weight: 400; letter-spacing: .2em; color: var(--cream-dim); margin-bottom: 5px; }
+  .dossier .stat span { font-family: var(--mono); font-size: 11px; letter-spacing: .08em; color: var(--cream); }
+  .dossier .bar { height: 2px; background: rgba(239,228,205,.12); margin-top: 7px; position: relative; overflow: hidden; }
+  .dossier .bar i { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, var(--ember), var(--ember-hot)); transition: width .5s ease; }
+
+  .toolbar { display: flex; align-items: center; gap: 10px; padding: 9px 10px; pointer-events: auto;
+    background: rgba(6,10,13,.66); border: 1px solid var(--hair); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px);
+  }
+  .toolbar .sep { width: 1px; height: 22px; background: var(--hair); margin: 0 4px; }
+  .toolbar button { appearance: none; border: 1px solid transparent; background: transparent; color: var(--cream-dim); cursor: pointer;
+    padding: 9px 13px 8px; font-family: var(--sans); font-size: 12.5px; letter-spacing: .12em; display: flex; align-items: baseline; gap: 7px;
+    transition: all .18s ease; position: relative;
+  }
+  .toolbar button small { font-family: var(--mono); font-size: 8.5px; letter-spacing: .2em; opacity: .6; }
+  .toolbar button:hover { color: var(--cream); background: rgba(239,228,205,.06); }
+  .toolbar button:focus-visible { outline: 1px solid var(--ember); outline-offset: 2px; }
+  .toolbar button.on { color: var(--ink); background: var(--ember); }
+  .toolbar button.on small { opacity: .75; }
+  .toolbar button.danger { color: #ff9a78; }
+  .toolbar button.danger:hover { background: rgba(255, 86, 44, .16); color: #ffd2be; }
+  .toolbar .hint { font-family: var(--mono); font-size: 9px; letter-spacing: .16em; color: rgba(239,228,205,.36); padding: 0 10px 0 6px; white-space: nowrap; }
+
+  #toast { position: fixed; left: 50%; top: 30px; transform: translateX(-50%); z-index: 20; font-family: var(--mono); font-size: 10px; letter-spacing: .22em;
+    padding: 8px 16px; border: 1px solid var(--hair); background: rgba(5,8,10,.78); color: var(--cream); opacity: 0; transition: opacity .25s; pointer-events: none; }
+  #toast.show { opacity: 1; }
+
+  #loading { position: fixed; inset: 0; z-index: 40; background: #04070a; display: flex; align-items: center; justify-content: center; flex-direction: column; gap: 14px;
+    font-family: var(--serif); font-size: 22px; letter-spacing: .3em; color: var(--cream-dim); transition: opacity .6s ease; }
+  #loading small { font-family: var(--mono); font-size: 9px; letter-spacing: .34em; color: var(--ember); }
+  #loading.gone { opacity: 0; pointer-events: none; }
+
+  @media (max-width: 1100px) { .dossier { width: 300px; } .brand h1 { font-size: 28px; } .toolbar .hint { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="lab-canvas"></canvas>
+<div id="vignette"></div>
+<div id="grain"></div>
+
+<div id="hud">
+  <div class="top">
+    <div class="brand">
+      <div class="kicker">KOMA // CLEANSER ARCHIVE · 清除者档案</div>
+      <h1>清除者<span>THE CLEANSERS</span></h1>
+      <div class="sub">异界：逆位记忆 · 第 17 记忆层 · 敌性评估</div>
+    </div>
+    <div class="meta">
+      <div class="live"><i></i> LIVE SPECIMEN · WEBGL 2</div>
+      <div>ENEMY LAB · 1440 × 900</div>
+      <div id="meta-state">— STANDBY —</div>
+    </div>
+  </div>
+
+  <div class="bottom">
+    <div class="dossier" id="dossier">
+      <div class="idx"><span id="d-idx">01 / 03</span><span id="d-code">SPECIMEN S-01</span></div>
+      <div class="name-cn" id="d-cn">追猎者</div>
+      <div class="name-en" id="d-en">STALKER</div>
+      <div class="epithet" id="d-epi">以记忆为食的猎犬。它没有眼睛，只有饥饿。</div>
+      <div class="stats">
+        <div class="stat"><b>威胁 THREAT</b><span id="d-hp">78 HP</span><div class="bar"><i id="d-hpbar" style="width:78%"></i></div></div>
+        <div class="stat"><b>速度 SPEED</b><span id="d-spd">3.2–4.3 m/s</span><div class="bar"><i id="d-spdbar" style="width:86%"></i></div></div>
+        <div class="stat"><b>威胁半径 RANGE</b><span id="d-rng">2.7 m</span><div class="bar"><i id="d-rngbar" style="width:35%"></i></div></div>
+      </div>
+    </div>
+    <div class="toolbar" id="toolbar">
+      <button data-enemy="stalker" class="on">追猎者<small>STALKER</small></button>
+      <button data-enemy="warden">凝视者<small>WARDEN</small></button>
+      <button data-enemy="boss">遗忘之核<small>ERASER</small></button>
+      <button data-enemy="all">列阵<small>ROSTER</small></button>
+      <span class="sep"></span>
+      <button id="btn-attack">袭杀<small>ATTACK</small></button>
+      <button id="btn-death" class="danger">处决<small>DEATH</small></button>
+      <button id="btn-reset">复位<small>RESET</small></button>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+<div id="loading"><div>正在唤醒清除者…</div><small>KOMA // CLEANSER ARCHIVE</small></div>
+
+<script type="module">
+import * as THREE from 'three';
+import { createEnemyManager } from '/src/enemies.js';
+import { createPost } from '/src/post.js';
+
+const params = new URLSearchParams(location.search);
+const canvas = document.getElementById('lab-canvas');
+const W = window.innerWidth, H = window.innerHeight;
+
+/* ------------------------------------------------------------------ */
+/*  Renderer / post                                                    */
+/* ------------------------------------------------------------------ */
+const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: false, stencil: false, powerPreference: 'high-performance' });
+renderer.setPixelRatio(1);
+renderer.setSize(W, H, false);
+renderer.setClearColor(0x030608, 1);
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.0;
+
+const scene = new THREE.Scene();
+scene.fog = new THREE.FogExp2(0x050a0d, 0.0155);
+const camera = new THREE.PerspectiveCamera(44, W / H, 0.05, 400);
+camera.position.set(2.75, 1.62, 5.2);
+camera.lookAt(0, 1.45, 0.35);
+scene.add(camera);
+
+const post = createPost({ renderer, scene, camera, quality: 'cinematic' });
+post.resize(W, H, 1);
+
+/* ------------------------------------------------------------------ */
+/*  Sky dome                                                           */
+/* ------------------------------------------------------------------ */
+const skyMat = new THREE.ShaderMaterial({
+  side: THREE.BackSide, depthWrite: false, fog: false,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: /* glsl */ `
+    varying vec3 vDir;
+    void main() { vDir = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }
+  `,
+  fragmentShader: /* glsl */ `
+    precision highp float;
+    uniform float uTime;
+    varying vec3 vDir;
+    float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 7.1; a *= 0.5; } return s; }
+    void main() {
+      vec3 d = normalize(vDir);
+      float h = d.y;
+      vec3 zen = vec3(0.004, 0.011, 0.018);
+      vec3 hor = vec3(0.032, 0.062, 0.078);
+      vec3 col = mix(hor, zen, smoothstep(-0.03, 0.6, h));
+      // eclipse low in the north
+      vec3 ed = normalize(vec3(-0.1, 0.2, -1.0));
+      float ang = acos(clamp(dot(d, ed), -1.0, 1.0));
+      float corona = exp(-abs(ang - 0.148) * 34.0) * 0.5 + exp(-ang * 7.0) * 0.09;
+      col += vec3(1.0, 0.34, 0.09) * corona * 0.62;
+      col *= 1.0 - (1.0 - smoothstep(0.135, 0.158, ang)) * 0.96;
+      col += vec3(0.05, 0.14, 0.18) * exp(-abs(h - 0.02) * 11.0) * 0.8;
+      // cloud strata
+      float a = atan(d.x, d.z);
+      float n = fbm(vec2(a * 2.4, d.y * 6.5) + vec2(uTime * 0.007, 0.0));
+      col += vec3(0.035, 0.065, 0.082) * smoothstep(0.52, 0.92, n) * (1.0 - smoothstep(0.08, 0.5, abs(h)));
+      // stars
+      vec2 sp = d.xz * 95.0 / (abs(d.y) + 0.32);
+      float st = step(0.9972, hash21(floor(sp))) * smoothstep(0.1, 0.42, h);
+      col += vec3(0.65, 0.78, 0.9) * st * 0.5;
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `,
+});
+const sky = new THREE.Mesh(new THREE.SphereGeometry(220, 32, 20), skyMat);
+sky.frustumCulled = false;
+scene.add(sky);
+
+/* ------------------------------------------------------------------ */
+/*  Wet obsidian plaza floor (custom shader)                           */
+/* ------------------------------------------------------------------ */
+const groundMat = new THREE.ShaderMaterial({
+  uniforms: { uTime: { value: 0 }, uFog: { value: new THREE.Color().setRGB(0.02, 0.036, 0.046) } },
+  vertexShader: /* glsl */ `
+    varying vec3 vW;
+    void main() { vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }
+  `,
+  fragmentShader: /* glsl */ `
+    precision highp float;
+    uniform float uTime; uniform vec3 uFog;
+    varying vec3 vW;
+    float hash21(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+    float vnoise(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
+      return mix(mix(hash21(i), hash21(i + vec2(1, 0)), f.x), mix(hash21(i + vec2(0, 1)), hash21(i + vec2(1, 1)), f.x), f.y); }
+    float fbm(vec2 p) { float a = 0.5, s = 0.0; for (int i = 0; i < 4; i++) { s += a * vnoise(p); p = p * 2.03 + 5.7; a *= 0.5; } return s; }
+    void main() {
+      vec2 p = vW.xz;
+      float r = length(p);
+      float ang = atan(p.y, p.x);
+      vec3 V = normalize(cameraPosition - vW);
+      float n = fbm(p * 0.23);
+      float n2 = fbm(p * 0.85 + 9.0);
+      float wet = smoothstep(0.40, 0.62, fbm(p * 0.16 + 3.0));
+
+      // slab seams — irregular stone plates
+      vec2 g = p * 0.115;
+      vec2 gi = floor(g);
+      float seamX = smoothstep(0.035, 0.0, abs(fract(g.x) - 0.5) - 0.465);
+      float seamZ = smoothstep(0.035, 0.0, abs(fract(g.y) - 0.5) - 0.465);
+      float seam = max(seamX, seamZ) * (0.45 + 0.55 * vnoise(gi * 3.7));
+      float slab = hash21(gi);
+
+      vec3 albedo = vec3(0.017, 0.02, 0.024) * (0.55 + 0.75 * n + 0.25 * slab);
+      albedo *= 1.0 - seam * 0.7;
+      vec3 col = albedo * (vec3(1.0, 0.78, 0.58) * 1.1 + vec3(0.12, 0.28, 0.34) * 0.75);
+
+      // wet micro-normal
+      vec2 e = vec2(0.11, 0.0);
+      float h0 = fbm(p * 1.9 + 2.0);
+      float hx = fbm((p + e.xy) * 1.9 + 2.0);
+      float hz = fbm((p + e.yx) * 1.9 + 2.0);
+      vec3 N = normalize(vec3((h0 - hx) * 2.4, 1.0, (h0 - hz) * 2.4));
+
+      // warm key + cold rim reflections on the wet sheen
+      vec3 L1 = normalize(vec3(-0.36, 0.62, 0.7));
+      vec3 H1 = normalize(L1 + V);
+      float s1 = pow(max(dot(N, H1), 0.0), 70.0 + 150.0 * wet) * (0.16 + 1.25 * wet);
+      col += vec3(1.0, 0.6, 0.32) * s1 * 0.85;
+      vec3 L2 = normalize(vec3(0.6, 0.36, -0.72));
+      vec3 H2 = normalize(L2 + V);
+      float s2 = pow(max(dot(N, H2), 0.0), 55.0) * (0.14 + 1.0 * wet);
+      col += vec3(0.25, 0.62, 0.78) * s2 * 0.75;
+      float fres = pow(1.0 - max(V.y, 0.0), 5.0);
+      col += vec3(0.035, 0.065, 0.08) * fres * (0.35 + 0.9 * wet);
+
+      // memory-circle engravings
+      float rings = smoothstep(0.05, 0.0, abs(r - 9.6)) + 0.6 * smoothstep(0.04, 0.0, abs(r - 12.4)) + 0.45 * smoothstep(0.035, 0.0, abs(r - 15.2));
+      float ticks = step(0.62, fract(ang / 6.2831853 * 84.0)) * smoothstep(0.28, 0.0, abs(r - 10.9)) * step(10.7, r) * step(r, 11.1);
+      col += vec3(0.55, 0.42, 0.27) * (rings * 0.13 + ticks * 0.2) * smoothstep(24.0, 6.0, r);
+      // ember fissures
+      float vn = fbm(p * 0.3 + 7.0);
+      float crack = pow(clamp(1.0 - abs(2.0 * vn - 1.0), 0.0, 1.0), 42.0) * smoothstep(25.0, 5.0, r) * smoothstep(0.42, 0.6, fbm(p * 0.17 + 2.0));
+      float pulse = 0.72 + 0.28 * sin(uTime * 1.4 + r * 0.5 + vn * 10.0);
+      col += vec3(1.5, 0.36, 0.075) * crack * 0.95 * pulse;
+      // distant fade to fog
+      float fd = smoothstep(15.0, 62.0, length(vW - cameraPosition));
+      col = mix(col, uFog, fd);
+      gl_FragColor = vec4(max(col, 0.0), 1.0);
+    }
+  `,
+});
+const ground = new THREE.Mesh(new THREE.PlaneGeometry(260, 260, 1, 1), groundMat);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = 0;
+scene.add(ground);
+
+/* ------------------------------------------------------------------ */
+/*  Set dressing — monolith shards, broken halo, far eclipse monolith  */
+/* ------------------------------------------------------------------ */
+const propMat = new THREE.MeshStandardMaterial({ color: 0x0a0e12, roughness: 0.82, metalness: 0.08, flatShading: true, side: THREE.DoubleSide });
+const propMat2 = new THREE.MeshStandardMaterial({ color: 0x070a0d, roughness: 0.9, metalness: 0.05, flatShading: true, side: THREE.DoubleSide });
+
+function jitterGeo(geo, seed, amount) {
+  const p = geo.attributes.position;
+  let s = seed;
+  const rnd = () => { s = (s * 16807) % 2147483647; return (s & 0xffff) / 0xffff; };
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    const k = 0.55 + 0.45 * rnd();
+    p.setX(i, p.getX(i) * k + (rnd() - 0.5) * amount * (1.0 - Math.max(0, y) * 0.04));
+    p.setZ(i, p.getZ(i) * k + (rnd() - 0.5) * amount * (1.0 - Math.max(0, y) * 0.04));
+  }
+  geo.computeVertexNormals();
+  return geo;
+}
+
+const monolithSpecs = [
+  { x: -17, z: -21, h: 19, r: 2.3, ry: 0.4, tilt: 0.11 },
+  { x: 15.5, z: -24, h: 22, r: 2.6, ry: 1.3, tilt: -0.16 },
+  { x: -28, z: -12, h: 15, r: 2.0, ry: 2.2, tilt: 0.22 },
+  { x: 27, z: -10, h: 17, r: 2.2, ry: 0.8, tilt: -0.2 },
+  { x: -9, z: -32, h: 26, r: 2.8, ry: 1.7, tilt: 0.07 },
+  { x: 23, z: -31, h: 20, r: 2.2, ry: 0.2, tilt: -0.1 },
+  { x: -31, z: 9, h: 13, r: 2.0, ry: 1.0, tilt: 0.18 },
+  { x: 33, z: 12, h: 14, r: 2.0, ry: 2.4, tilt: -0.14 },
+];
+for (const m of monolithSpecs) {
+  const geo = jitterGeo(new THREE.CylinderGeometry(0.28, 1.0, 1, 5, 5), m.x * 31 + m.z * 7, 0.22);
+  const mesh = new THREE.Mesh(geo, propMat);
+  mesh.position.set(m.x, m.h * 0.5 - 0.6, m.z);
+  mesh.scale.set(m.r, m.h, m.r);
+  mesh.rotation.set(m.tilt, m.ry, m.tilt * 0.5);
+  scene.add(mesh);
+}
+
+// far eclipse monolith + ember seam
+{
+  const geo = jitterGeo(new THREE.CylinderGeometry(0.5, 1.0, 1, 6, 7), 99, 0.2);
+  const mesh = new THREE.Mesh(geo, propMat2);
+  mesh.scale.set(6.5, 44, 5.0);
+  mesh.position.set(-2, 20, -52);
+  mesh.rotation.set(0.04, 0.5, 0.06);
+  scene.add(mesh);
+  const seamMat = new THREE.ShaderMaterial({
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    uniforms: { uTime: { value: 0 } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+    fragmentShader: `precision highp float; uniform float uTime; varying vec2 vUv;
+      float h(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5); }
+      float n(vec2 p){ vec2 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(h(i),h(i+vec2(1,0)),f.x), mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x), f.y); }
+      void main(){ float x = abs(vUv.x - 0.5) * 2.0; float yy = vUv.y;
+        float w = 0.08 + 0.12 * n(vec2(yy * 7.0 - uTime * 0.25, 3.0));
+        float a = smoothstep(w, 0.0, x) * smoothstep(0.0, 0.1, yy) * smoothstep(1.0, 0.78, yy);
+        float flick = 0.6 + 0.4 * n(vec2(yy * 19.0, uTime * 1.1));
+        gl_FragColor = vec4(vec3(1.9, 0.62, 0.15) * a * flick, 1.0); }`,
+  });
+  const seam = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 30), seamMat);
+  seam.position.set(-0.6, 17, -40.5);
+  seam.rotation.set(0.05, 0.25, 0.06);
+  seam.renderOrder = 2;
+  scene.add(seam);
+  window.__seam = seamMat;
+}
+
+// broken halo arc in the sky
+{
+  const arc = new THREE.Mesh(new THREE.TorusGeometry(13.5, 0.16, 5, 48, Math.PI * 1.15), new THREE.MeshBasicMaterial({ color: new THREE.Color().setRGB(0.5, 0.15, 0.035), toneMapped: false }));
+  arc.position.set(-4, 13, -34);
+  arc.rotation.set(0.42, 0.2, 2.2);
+  scene.add(arc);
+  const arc2 = new THREE.Mesh(new THREE.TorusGeometry(11.6, 0.06, 5, 40, Math.PI * 0.8), propMat);
+  arc2.position.set(-4, 13.4, -34.3);
+  arc2.rotation.set(0.48, 0.22, 2.5);
+  scene.add(arc2);
+}
+
+// a couple of low fore rocks for depth at the frame edges
+for (const rk of [{ x: -7.2, z: -2.6, s: 1.1 }, { x: 8.2, z: -3.4, s: 1.35 }, { x: -9.5, z: 5.2, s: 0.8 }, { x: 10.4, z: 6.2, s: 0.9 }]) {
+  const geo = jitterGeo(new THREE.IcosahedronGeometry(1, 1), rk.x * 91 + 5, 0.25);
+  const mesh = new THREE.Mesh(geo, propMat);
+  mesh.position.set(rk.x, 0.24 * rk.s, rk.z);
+  mesh.scale.set(rk.s * 1.25, rk.s * 0.55, rk.s * 1.05);
+  mesh.rotation.y = rk.x * 0.7;
+  scene.add(mesh);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Lights (for debris / spikes / orb cages which use standard mats)   */
+/* ------------------------------------------------------------------ */
+scene.add(new THREE.HemisphereLight(0x26424f, 0x050708, 0.55));
+const keyLight = new THREE.DirectionalLight(0xffb070, 2.3);
+keyLight.position.set(-6, 10, 9);
+scene.add(keyLight);
+const rimLight = new THREE.DirectionalLight(0x56bcd8, 1.9);
+rimLight.position.set(7, 6, -9);
+scene.add(rimLight);
+const emberLight = new THREE.PointLight(0xff6a2c, 14, 20, 2.0);
+emberLight.position.set(0, 1.1, 1.9);
+scene.add(emberLight);
+
+/* ------------------------------------------------------------------ */
+/*  Ambient drifting embers                                            */
+/* ------------------------------------------------------------------ */
+const AMB = 130;
+const ambPos = new Float32Array(AMB * 3);
+const ambSeed = new Float32Array(AMB);
+for (let i = 0; i < AMB; i++) {
+  ambPos[i * 3] = (Math.random() - 0.5) * 34;
+  ambPos[i * 3 + 1] = 0.2 + Math.random() * 9;
+  ambPos[i * 3 + 2] = -14 + Math.random() * 26;
+  ambSeed[i] = Math.random() * 10;
+}
+const ambGeo = new THREE.BufferGeometry();
+ambGeo.setAttribute('position', new THREE.BufferAttribute(ambPos, 3));
+const ambMat = new THREE.ShaderMaterial({
+  transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
+  uniforms: { uTime: { value: 0 } },
+  vertexShader: `uniform float uTime; varying float vA;
+    void main(){ vec3 p = position; p.y = mod(p.y + uTime * (0.16 + fract(p.x * 0.37) * 0.3), 9.5); p.x += sin(uTime * 0.35 + p.z) * 0.6;
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_Position = projectionMatrix * mv; gl_PointSize = clamp(22.0 / max(1.0, -mv.z), 1.0, 5.5); vA = 0.35 + 0.3 * sin(uTime * 1.7 + p.x * 3.0); }`,
+  fragmentShader: `precision highp float; varying float vA;
+    void main(){ vec2 c = gl_PointCoord - 0.5; float r = length(c) * 2.0; float a = pow(max(0.0, 1.0 - r), 2.2) * vA;
+      gl_FragColor = vec4(vec3(2.4, 0.95, 0.28) * a, 1.0); }`,
+});
+const ambPoints = new THREE.Points(ambGeo, ambMat);
+ambPoints.frustumCulled = false;
+ambPoints.renderOrder = 6;
+scene.add(ambPoints);
+
+/* ------------------------------------------------------------------ */
+/*  Enemy manager + lab orchestration                                  */
+/* ------------------------------------------------------------------ */
+const world = { colliders: [], boundsRadius: 35.5 };
+const events = [];
+const sfxLog = [];
+const audio = { sfx(name, opts) { sfxLog.push({ name, t: +elapsed.toFixed(2) }); if (sfxLog.length > 80) sfxLog.shift(); } };
+
+let elapsed = 0;
+let dmgFlash = 0;
+let currentKind = 'stalker';
+let playerAlive = false;
+let simPaused = false;
+let pinTarget = null;   // showcase helper: hold an enemy near its mark while its AI runs
+
+const player = {
+  position: new THREE.Vector3(1.9, 0, 4.8),
+  eye: new THREE.Vector3(1.9, 1.72, 4.8),
+  velocity: new THREE.Vector3(),
+  radius: 0.55,
+  alive: false,
+};
+
+const manager = createEnemyManager({
+  scene, camera, world, audio,
+  onEvent: (ev) => {
+    events.push({ ...ev, t: +elapsed.toFixed(2) });
+    if (events.length > 120) events.shift();
+    if (ev.type === 'playerDamage') {
+      dmgFlash = Math.min(1, dmgFlash + 0.6);
+      toast(`${ev.kind.toUpperCase()}  ·  −${ev.amount} HP`);
+    } else if (ev.type === 'bossPhase') {
+      toast(`PHASE ${ev.phase} · 遗忘之核 ${ev.phase === 2 ? '记忆剥离' : '终末紊乱'}`);
+    } else if (ev.type === 'bossKilled') {
+      toast('BOSS KILLED · 记忆正在重写');
+    } else if (ev.type === 'bossSpawned') {
+      toast('THE ERASER · 已降临');
+    } else if (ev.type === 'enemyKilled') {
+      toast(`ENEMY KILLED · ${ev.kind.toUpperCase()}${ev.headshot ? ' · HEADSHOT' : ''}`);
+    }
+  },
+});
+
+/* ------------------------------------------------------------------ */
+/*  Camera / placement presets                                         */
+/* ------------------------------------------------------------------ */
+const SHOW = {
+  stalker: {
+    cam: [2.85, 1.66, 5.15], target: [-0.1, 1.46, 0.34], fov: 40,
+    player: [1.7, 4.9],
+    atkCam: [3.55, 1.85, 6.75], atkTarget: [0.1, 2.05, 0.55], atkFov: 46, atkPlayer: [0.85, 2.15],
+  },
+  warden: {
+    cam: [2.55, 2.02, 6.4], target: [0, 2.02, 0.2], fov: 40,
+    player: [1.8, 5.7],
+    atkCam: [3.2, 2.02, 7.2], atkTarget: [0, 2.05, 0.4], atkFov: 44, atkPlayer: [0.9, 11.5],
+  },
+  boss: {
+    cam: [3.9, 4.05, 15.6], target: [0, 7.18, -12], fov: 46,
+    player: [2.4, 11.6],
+    atkCam: [4.9, 3.4, 11.4], atkTarget: [0, 6.1, -11.2], atkFov: 54, atkPlayer: [1.1, 1.6],
+    eruptCam: [5.6, 5.0, 14.8], eruptTarget: [0.8, 3.8, -3.0], eruptFov: 56,
+  },
+  all: {
+    cam: [0.5, 2.7, 11.9], target: [0.2, 3.7, -3.4], fov: 50,
+    player: [0, 10.4],
+  },
+};
+let baseCam = new THREE.Vector3(2.85, 1.66, 5.15);
+let baseTarget = new THREE.Vector3(0, 1.46, 0.34);
+let drift = true;
+
+function setCam(pos, target, fov) {
+  baseCam.set(pos[0], pos[1], pos[2]);
+  baseTarget.set(target[0], target[1], target[2]);
+  camera.position.copy(baseCam);
+  camera.lookAt(baseTarget);
+  camera.fov = fov;
+  camera.updateProjectionMatrix();
+}
+function setPlayer(x, z, alive) {
+  player.position.set(x, 0, z);
+  player.eye.set(x, 1.72, z);
+  player.velocity.set(0, 0, 0);
+  player.alive = alive;
+}
+
+const DOSSIER = {
+  stalker: {
+    idx: '01 / 03', code: 'SPECIMEN S-01', cn: '追猎者', en: 'STALKER',
+    epi: '以记忆为食的猎犬。它没有眼睛，只有饥饿。猎物的每一次呼吸，都在告诉它方向。',
+    hp: '78 HP', hpbar: 40, spd: '3.2–4.3 m/s', spdbar: 86, rng: '2.7 m · 近战', rngbar: 32,
+    label: '① 追猎者 STALKER · 近战',
+  },
+  warden: {
+    idx: '02 / 03', code: 'SPECIMEN W-02', cn: '凝视者', en: 'WARDEN',
+    epi: '它不追逐。它只是看着你——被它凝视的记忆，会自己燃烧起来。',
+    hp: '124 HP', hpbar: 62, spd: '2.4 m/s · 悬停', spdbar: 48, rng: '11–19 m · 凝视弹', rngbar: 78,
+    label: '② 凝视者 WARDEN · 远程',
+  },
+  boss: {
+    idx: '03 / 03', code: 'SPECIMEN E-00', cn: '遗忘之核', en: 'THE ERASER',
+    epi: '清除协议的本体。它没有实体，只有执念——击碎它胸膛里暴露的核心。',
+    hp: '1600 HP', hpbar: 100, spd: '浮空 · 不可移动', spdbar: 20, rng: '全域 · 凝视弹 / 地裂', rngbar: 100,
+    label: '③ 遗忘之核 / THE ERASER · BOSS',
+  },
+  all: {
+    idx: '01 — 03 / 03', code: 'ROSTER ARCHIVE', cn: '清除者', en: 'THE CLEANSERS',
+    epi: '它们从记忆的裂口里爬出，用黑曜石与余烬拼成身体。被它们触碰的，都会被彻底遗忘。',
+    hp: '78 / 124 / 1600', hpbar: 80, spd: '3.2 m/s → 悬停 → 浮空', spdbar: 60, rng: '近战 / 远程 / 全域', rngbar: 84,
+    label: '清除者 · 完整敌性档案',
+  },
+};
+function updateDossier(kind) {
+  const d = DOSSIER[kind] || DOSSIER.stalker;
+  document.getElementById('d-idx').textContent = d.idx;
+  document.getElementById('d-code').textContent = d.code;
+  document.getElementById('d-cn').textContent = d.cn;
+  document.getElementById('d-en').textContent = d.en;
+  document.getElementById('d-epi').textContent = d.epi;
+  document.getElementById('d-hp').textContent = d.hp;
+  document.getElementById('d-hpbar').style.width = d.hpbar + '%';
+  document.getElementById('d-spd').textContent = d.spd;
+  document.getElementById('d-spdbar').style.width = d.spdbar + '%';
+  document.getElementById('d-rng').textContent = d.rng;
+  document.getElementById('d-rngbar').style.width = d.rngbar + '%';
+  document.querySelectorAll('.toolbar button[data-enemy]').forEach((b) => b.classList.toggle('on', b.dataset.enemy === kind));
+}
+function toast(text) {
+  const el = document.getElementById('toast');
+  el.textContent = text;
+  el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 1700);
+}
+
+/* ------------------------------------------------------------------ */
+/*  Showcase / actions                                                 */
+/* ------------------------------------------------------------------ */
+function showcase(kind, opts = {}) {
+  kind = SHOW[kind] ? kind : 'stalker';
+  currentKind = kind;
+  manager.clear();
+  events.length = 0; sfxLog.length = 0;
+  dmgFlash = 0;
+  drift = true;
+  updateDossier(kind);
+  const v = SHOW[kind];
+
+  pinTarget = null;
+  if (kind === 'stalker') {
+    setCam(v.cam, v.target, v.fov);
+    setPlayer(v.player[0], v.player[1], false);
+    manager.spawn('stalker', new THREE.Vector3(0, 0, 0), { isAdd: false });
+  } else if (kind === 'warden') {
+    setCam(v.cam, v.target, v.fov);
+    setPlayer(v.player[0], v.player[1], false);
+    manager.spawn('warden', new THREE.Vector3(0, 0, 0));
+  } else if (kind === 'boss') {
+    setCam(v.cam, v.target, v.fov);
+    setPlayer(v.player[0], v.player[1], false);
+    manager.spawnBoss(new THREE.Vector3(0, 7.2, -12));
+  } else if (kind === 'all') {
+    setCam(v.cam, v.target, v.fov);
+    setPlayer(v.player[0], v.player[1], false);
+    manager.spawn('stalker', new THREE.Vector3(-4.9, 0, 0.7));
+    manager.spawn('stalker', new THREE.Vector3(-3.0, 0, -1.4));
+    manager.spawn('warden', new THREE.Vector3(4.2, 0, -0.6));
+    manager.spawn('warden', new THREE.Vector3(6.2, 0, -2.4));
+    manager.spawnBoss(new THREE.Vector3(0, 7.4, -15.5));
+  }
+  return manager.getState();
+}
+
+function attackSetup(kind = currentKind) {
+  const v = SHOW[kind];
+  if (!v || !v.atkCam || kind === 'all') return false;
+  currentKind = kind;
+  drift = false;
+  manager.clear();
+  events.length = 0; sfxLog.length = 0;
+  dmgFlash = 0;
+  updateDossier(kind);
+  setCam(v.atkCam, v.atkTarget, v.atkFov);
+  setPlayer(v.atkPlayer[0], v.atkPlayer[1], true);
+  pinTarget = null;
+  if (kind === 'stalker') manager.spawn('stalker', new THREE.Vector3(0, 0, 0));
+  else if (kind === 'warden') {
+    const e = manager.spawn('warden', new THREE.Vector3(0, 0, 0));
+    if (e) pinTarget = { e, x: 0, z: 0 };
+  } else if (kind === 'boss') manager.spawnBoss(new THREE.Vector3(0, 7.2, -12));
+  return true;
+}
+
+function killCurrent(kind = currentKind) {
+  const st = manager.getState();
+  let n = 0;
+  for (const e of st.list) {
+    if (kind !== 'all' && kind !== 'boss' && e.kind !== kind) { if (!(kind === 'boss')) continue; }
+    if (e.dying) continue;
+    const c = e.head || e.body || { x: e.x, y: e.y + 1.2, z: e.z };
+    // heavy direct damage through the public API: aim at the marked sphere
+    const origin = new THREE.Vector3(c.x, c.y, c.z + 3.5);
+    const dir = new THREE.Vector3(0, 0, -1);
+    let guard = 0;
+    while (guard++ < 80) {
+      const cur = manager.getState().list.find((x) => x.id === e.id);
+      if (!cur || cur.dying) break;
+      const sp = cur.head || cur.body || { x: cur.x, y: cur.y + 1.2, z: cur.z };
+      manager.hitscan(new THREE.Vector3(sp.x, sp.y, sp.z + 4), dir, 9999);
+      if (cur.kind === 'boss') break;
+    }
+    n++;
+  }
+  return n;
+}
+
+function damageBossTo(frac) {
+  const b = manager.getBoss();
+  if (!b) return null;
+  let guard = 0;
+  while (guard++ < 80) {
+    const st = manager.getState();
+    const bs = st.boss;
+    if (!bs || bs.health / bs.maxHealth <= frac || bs.dying) break;
+    const c = bs.head || bs.body;
+    const res = manager.hitscan(new THREE.Vector3(c.x, c.y, c.z + 5), new THREE.Vector3(0, 0, -1), 45);
+    if (!res || !res.hit) break;
+  }
+  return manager.getBoss();
+}
+
+function hitOnce(kind = currentKind, headshot = true) {
+  const st = manager.getState();
+  const e = st.list.find((x) => x.kind === kind && !x.dying);
+  if (!e) return null;
+  const s = headshot ? (e.head || e.body) : e.body;
+  const target = s || { x: e.x, y: e.y + 1.2, z: e.z };
+  return manager.hitscan(new THREE.Vector3(target.x + 0.15, target.y + 0.08, target.z + 4.5), new THREE.Vector3(-0.02, -0.01, -1).normalize(), 20);
+}
+
+window.__lab = {
+  manager, camera, scene, post, renderer, player, events, sfxLog, world, THREE,
+  showcase, attackSetup, killCurrent, damageBossTo, hitOnce,
+  setCam, setPlayer,
+  get kind() { return currentKind; },
+  getState: () => manager.getState(),
+  getBoss: () => manager.getBoss(),
+  spawn: (kind, x, z) => manager.spawn(kind, new THREE.Vector3(x, 0, z)),
+  clear: () => manager.clear(),
+  reset: () => showcase(currentKind),
+  lookAt: (x, y, z) => { baseTarget.set(x, y, z); camera.lookAt(x, y, z); },
+  setPaused: (v) => { simPaused = !!v; return simPaused; },
+  get paused() { return simPaused; },
+};
+
+/* ------------------------------------------------------------------ */
+/*  Toolbar wiring                                                     */
+/* ------------------------------------------------------------------ */
+document.querySelectorAll('.toolbar button[data-enemy]').forEach((b) => {
+  b.addEventListener('click', () => { showcase(b.dataset.enemy); });
+});
+document.getElementById('btn-attack').addEventListener('click', () => {
+  if (currentKind === 'all') return;
+  attackSetup(currentKind);
+  toast('ATTACK · 进入攻击演示');
+});
+document.getElementById('btn-death').addEventListener('click', () => {
+  killCurrent(currentKind === 'all' ? 'all' : currentKind);
+  toast('EXECUTE · 处决');
+});
+document.getElementById('btn-reset').addEventListener('click', () => showcase(currentKind));
+
+/* ------------------------------------------------------------------ */
+/*  Main loop                                                          */
+/* ------------------------------------------------------------------ */
+let last = performance.now();
+let frames = 0;
+function frame(now) {
+  requestAnimationFrame(frame);
+  let dt = (now - last) / 1000;
+  last = now;
+  if (!(dt > 0)) dt = 0.016;
+  if (dt > 0.05) dt = 0.05;
+  elapsed += dt;
+  skyMat.uniforms.uTime.value = elapsed;
+  groundMat.uniforms.uTime.value = elapsed;
+  ambMat.uniforms.uTime.value = elapsed;
+  if (window.__seam) window.__seam.uniforms.uTime.value = elapsed;
+
+  // subtle handheld drift for showcase shots
+  if (drift) {
+    camera.position.set(
+      baseCam.x + Math.sin(elapsed * 0.31) * 0.045,
+      baseCam.y + Math.sin(elapsed * 0.47 + 1.3) * 0.028,
+      baseCam.z
+    );
+    camera.lookAt(baseTarget);
+  }
+
+  if (!simPaused) {
+    if (pinTarget && pinTarget.e && !pinTarget.e.dying && !pinTarget.e.dead) {
+      pinTarget.e.position.x = pinTarget.x;
+      pinTarget.e.position.z = pinTarget.z;
+    }
+    manager.update(dt, elapsed, player);
+  }
+
+  // player-damage vignette pulse (lab only)
+  dmgFlash = Math.max(0, dmgFlash - dt * 2.6);
+  if (dmgFlash > 0) post.setDamage(Math.min(1, dmgFlash));
+  else post.setDamage(0);
+
+  post.render(dt, elapsed);
+
+  // HUD meta
+  frames++;
+  if (frames % 12 === 0) {
+    const st = manager.getState();
+    let label = '— STANDBY —';
+    if (currentKind === 'boss' || currentKind === 'all') {
+      const b = st.boss;
+      label = b ? `ERASER · P${b.phase} · ${Math.ceil(b.health)}/${b.maxHealth} · ${b.attack.toUpperCase()}${b.alive ? '' : ' · DISSOLVING'}` : '— CLEAR —';
+    } else if (st.list.length) {
+      const e = st.list[0];
+      label = `${e.kind.toUpperCase()} · ${Math.ceil(e.health)}/${e.maxHealth} HP · ${(e.attack || e.state || '').toUpperCase()}${e.spawning ? ' · EMERGING' : ''}${e.dying ? ' · DISSOLVING' : ''}`;
+    }
+    document.getElementById('meta-state').textContent = label;
+    const playerAliveNow = playerAlive;
+  }
+}
+
+async function boot() {
+  const ui = params.get('ui');
+  if (ui === '0') document.body.classList.add('no-ui');
+  else if (ui === 'min') document.body.classList.add('min-ui');
+  const qEnemy = params.get('enemy');
+  showcase(qEnemy || 'stalker');
+  requestAnimationFrame((t) => { last = t; frame(t); });
+  // let the first showcase settle so screenshots are deterministic
+  await new Promise((r) => setTimeout(r, 260));
+  document.getElementById('loading').classList.add('gone');
+  window.__labReady = true;
+  if (params.get('action') === 'attack' && qEnemy !== 'all') {
+    setTimeout(() => attackSetup(currentKind), 300);
+  }
+  if (params.get('action') === 'death') {
+    await new Promise((r) => setTimeout(r, 500));
+    killCurrent(currentKind === 'all' ? 'all' : currentKind);
+  }
+}
+boot().catch((err) => {
+  const el = document.getElementById('loading');
+  el.classList.remove('gone');
+  el.innerHTML = `<div>资源载入失败</div><small>${String(err && err.message || err)}</small>`;
+  window.__labError = String(err && err.stack || err);
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;overflow:hidden;background:#04080a}canvas{display:block;width:100vw;height:100vh}</style></head><body><canvas id="c"></canvas><script type="module">
+import * as THREE from 'three';
+import { createPost } from '../src/post.js';
+const canvas = document.getElementById('c');
+const renderer = new THREE.WebGLRenderer({canvas, antialias:false, powerPreference:'high-performance'});
+renderer.setPixelRatio(1); renderer.setSize(innerWidth, innerHeight, false);
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.outputColorSpace = THREE.SRGBColorSpace; renderer.toneMappingExposure = 1.0;
+const scene = new THREE.Scene(); scene.background = new THREE.Color(0x07141b);
+const camera = new THREE.PerspectiveCamera(60, innerWidth/innerHeight, 0.1, 200); camera.position.set(0,1.5,6); camera.lookAt(0,1,0);
+scene.add(new THREE.HemisphereLight(0x4a7384,0x24120a,1.2));
+const dl = new THREE.DirectionalLight(0xff8a48, 4); dl.position.set(-5,8,-5); scene.add(dl);
+for(let i=0;i<7;i++){ const c=new THREE.Color().setHSL(i/7*.9+.02,.8,.55); const m=new THREE.Mesh(new THREE.IcosahedronGeometry(.45,2),new THREE.MeshStandardMaterial({color:0x151515,roughness:.25,metalness:.6,emissive:c,emissiveIntensity: i===0?7:0.6})); m.position.set((i-3)*1.2,Math.sin(i)*.4,0); scene.add(m);}
+const post = createPost({renderer, scene, camera, quality:'cinematic'});
+post.resize(innerWidth, innerHeight, 1);
+let t=0, frames=0;
+function loop(){ t+=.0167; post.bloom.strength = .62; camera.position.x = Math.sin(t*.4)*3; camera.lookAt(0,0,0); post.render(.0167, t); if(++frames<20) requestAnimationFrame(loop); window.__done=true; }
+loop();
+</script></body></html>

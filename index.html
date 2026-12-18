@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#04080a" />
+    <meta name="color-scheme" content="dark" />
+    <meta
+      name="description"
+      content="KOMA — 异界：逆位记忆。一场发生在昏迷记忆层中的第一人称电影化射击体验。在逆位之城稳定三座记忆锚点，直面遗忘之核。"
+    />
+    <title>异界：逆位记忆 — KOMA</title>
+    <link
+      rel="icon"
+      type="image/svg+xml"
+      href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='13' fill='%23050b0d'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23020405' stroke='%23ff6b25' stroke-width='3'/%3E%3Cpath d='M32 9a23 23 0 0 1 0 46' fill='none' stroke='%23ff9a52' stroke-width='5' stroke-linecap='round'/%3E%3Ccircle cx='32' cy='32' r='4.5' fill='%23f2e8d5'/%3E%3C/svg%3E"
+    />
+    <style>
+      /* Critical first-paint only: must never flash white before the UI stylesheet arrives. */
+      html,
+      body {
+        margin: 0;
+        padding: 0;
+        height: 100%;
+        background: #04080a;
+        color: #f2e8d5;
+        overflow: hidden;
+        overscroll-behavior: none;
+      }
+      body {
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+      }
+      #game-canvas {
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+        background: #04080a;
+        outline: none;
+        z-index: 0;
+      }
+      #ui-root {
+        position: fixed;
+        inset: 0;
+        z-index: 2;
+        pointer-events: none;
+      }
+      /* Static boot mark shown until createUI() mounts (or if the game script is still loading). */
+      .boot-veil {
+        position: absolute;
+        inset: 0;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        gap: 22px;
+        background:
+          radial-gradient(ellipse 80% 70% at 50% 58%, #0a1b1e 0%, #050c0e 55%, #04080a 100%);
+        font-family: "Songti SC", "STSong", "Noto Serif SC", serif;
+        pointer-events: none;
+      }
+      .boot-veil__mark {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        font-family: "Helvetica Neue", Arial, sans-serif;
+        font-weight: 800;
+        font-size: 13px;
+        letter-spacing: 0.46em;
+        color: #f2e8d5;
+      }
+      .boot-veil__ring {
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        border: 1.5px solid rgba(242, 232, 213, 0.35);
+        border-right-color: #ff6b25;
+        border-top-color: #ff6b25;
+        animation: boot-spin 1.8s linear infinite;
+      }
+      .boot-veil__cn {
+        font-size: 22px;
+        letter-spacing: 0.34em;
+        color: rgba(242, 232, 213, 0.86);
+      }
+      .boot-veil__sub {
+        font-family: "SFMono-Regular", Menlo, monospace;
+        font-size: 10px;
+        letter-spacing: 0.28em;
+        color: rgba(242, 232, 213, 0.38);
+      }
+      .boot-veil__bar {
+        width: 190px;
+        height: 1px;
+        margin-top: 6px;
+        background: rgba(242, 232, 213, 0.14);
+        overflow: hidden;
+        position: relative;
+      }
+      .boot-veil__bar::after {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(90deg, transparent, #ff6b25 45%, #ffd9a6 55%, transparent);
+        transform: translateX(-100%);
+        animation: boot-sweep 1.6s cubic-bezier(0.5, 0, 0.3, 1) infinite;
+      }
+      @keyframes boot-spin {
+        to {
+          transform: rotate(360deg);
+        }
+      }
+      @keyframes boot-sweep {
+        60%,
+        100% {
+          transform: translateX(100%);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .boot-veil__ring,
+        .boot-veil__bar::after {
+          animation-duration: 3s;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="异界：逆位记忆 — 游戏画面"></canvas>
+    <div id="ui-root">
+      <div class="boot-veil" aria-hidden="true">
+        <div class="boot-veil__mark"><span class="boot-veil__ring"></span><span>KOMA</span></div>
+        <div class="boot-veil__cn">异界：逆位记忆</div>
+        <div class="boot-veil__sub">正在唤醒第 17 记忆层</div>
+        <div class="boot-veil__bar"></div>
+      </div>
+      <noscript>
+        <div
+          style="position: absolute; inset: 0; display: grid; place-items: center; background: #04080a; color: #f2e8d5; font-family: 'Songti SC', serif; letter-spacing: 0.2em"
+        >
+          需要启用 JavaScript 才能进入异界。
+        </div>
+      </noscript>
+    </div>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

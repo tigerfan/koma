@@ -1,0 +1,31 @@
+import { chromium } from 'playwright';
+const exe = '/Users/tigerfan/Library/Caches/ms-playwright/chromium-1228/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing';
+const b = await chromium.launch({ headless: true, executablePath: exe, args: ['--use-angle=metal','--enable-webgl','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required'] });
+const p = await b.newPage({ viewport:{width:1440,height:900} });
+const logs=[]; let gl=0;
+p.on('console', m=>{const t=m.text(); if(t.includes('GL_INVALID')) {gl++;return;} if(t.includes('[vite]')) return; logs.push(m.type()+': '+t.slice(0,250));});
+p.on('pageerror', e=>logs.push('ERR '+String(e).slice(0,400)));
+await p.goto('http://127.0.0.1:4174/?qa=1', {waitUntil:'domcontentloaded'});
+await p.waitForFunction(()=>window.__KOMA?.snapshot().state==='title',{timeout:20000});
+await p.waitForTimeout(900);
+// Title settings & manual sanity before start
+await p.locator('#layer-title [data-action="controls"]').click(); await p.waitForTimeout(400);
+let ui=await p.evaluate(()=>window.__KOMA.raw.ui.getState()); console.log('title controls modal', ui.modal);
+await p.keyboard.press('Escape'); await p.waitForTimeout(300);
+await p.locator('#layer-title [data-action="settings"]').click(); await p.waitForTimeout(400);
+ui=await p.evaluate(()=>window.__KOMA.raw.ui.getState()); console.log('title settings modal', ui.modal);
+await p.screenshot({path:'screenshots/_auto-title-settings.png'});
+await p.keyboard.press('Escape'); await p.waitForTimeout(250);
+await p.locator('[data-action="start"]').click();
+await p.waitForTimeout(400);
+console.log('intro state', (await p.evaluate(()=>window.__KOMA.snapshot().state)));
+await p.waitForTimeout(8600);
+const s=await p.evaluate(()=>window.__KOMA.snapshot());
+console.log('after auto intro', JSON.stringify({state:s.state, t:s.time, pl:s.player, lock:s.pointerLocked, fb:s.fallbackLook, audio:s.audioReady}));
+await p.screenshot({path:'screenshots/_auto-after-intro.png'});
+// hold fire 450ms on actual input
+await p.mouse.move(720,450); await p.waitForTimeout(100); await p.evaluate(()=>window.__KOMA.lookAt(0,2,-20));
+await p.mouse.down(); await p.waitForTimeout(500); await p.mouse.up(); await p.waitForTimeout(250);
+console.log('fire', JSON.stringify(await p.evaluate(()=>({shots:window.__KOMA.snapshot().shots,ammo:window.__KOMA.snapshot().ammo,time:+window.__KOMA.snapshot().time.toFixed(2)}))));
+console.log('LOGS', JSON.stringify(logs.slice(0,8)), 'GL', gl);
+await b.close();
