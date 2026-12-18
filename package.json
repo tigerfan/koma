@@ -2,8 +2,16 @@
   "name": "koma-inverted-memory",
   "version": "1.0.0",
   "private": true,
-  "type": "module",
   "description": "KOMA — 异界：逆位记忆. A cinematic surreal-memory FPS built with Three.js.",
+  "homepage": "https://tigerfan.github.io/koma/",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/tigerfan/koma.git"
+  },
+  "bugs": {
+    "url": "https://github.com/tigerfan/koma/issues"
+  },
+  "type": "module",
   "scripts": {
     "dev": "vite --host 127.0.0.1 --port 4173",
     "build": "vite build",
